@@ -1,0 +1,471 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>中小企業セキュリティ対策度診断 — 3分で自社の弱点がわかる（無料）</title>
+<script src="cta_config.js"></script>
+<style>
+  /* Issue #5 PoC: 単一ファイル・外部依存なし・外部送信なし。
+     計測はlocalStorageの行動イベントのみ（個人情報・自由入力は保存しない）。 */
+  :root {
+    --bg: #fafafa; --card: #ffffff; --fg: #1c1c1c; --muted: #6b6b6b;
+    --border: #e4e4e4; --primary: #17605e; --primary-soft: #e7f2f1;
+    --hold: #8a6d1f; --hold-soft: #faf3dd; --radius: 12px;
+  }
+  * { box-sizing: border-box; margin: 0; }
+  body {
+    font-family: "Hiragino Kaku Gothic ProN", "Noto Sans JP", "Yu Gothic UI", Meiryo, sans-serif;
+    background: var(--bg); color: var(--fg); font-size: 15px; line-height: 1.8;
+    font-feature-settings: "palt";
+  }
+  main { max-width: 720px; margin: 0 auto; padding: 24px 16px 64px; }
+  h1 { font-size: 22px; letter-spacing: .01em; }
+  h2 { font-size: 17px; margin-bottom: 8px; }
+  h3 { font-size: 15px; }
+  .sub { color: var(--muted); font-size: 13px; }
+  .card {
+    background: var(--card); border: 1px solid var(--border); border-radius: var(--radius);
+    padding: 20px; margin-top: 16px;
+  }
+  button {
+    font: inherit; cursor: pointer; border-radius: 10px; border: 1px solid var(--border);
+    background: var(--card); padding: 10px 14px; transition: background .15s;
+  }
+  button:hover { background: #f0f0f0; }
+  button.primary { background: var(--primary); border-color: var(--primary); color: #fff; font-weight: 600; }
+  button.primary:hover { filter: brightness(1.1); }
+  .choices { display: flex; flex-direction: column; gap: 8px; margin-top: 12px; }
+  .choices button { text-align: left; }
+  .choices button.selected { border-color: var(--primary); background: var(--primary-soft); }
+  .progress { font-size: 12px; color: var(--muted); margin-bottom: 4px; }
+  .badge {
+    display: inline-block; background: var(--primary-soft); color: var(--primary);
+    border-radius: 999px; padding: 2px 12px; font-size: 13px; font-weight: 600;
+  }
+  details.faq { border-top: 1px solid var(--border); }
+  details.faq:last-of-type { border-bottom: 1px solid var(--border); }
+  details.faq summary { cursor: pointer; padding: 10px 4px; font-weight: 600; font-size: 14px; list-style-position: inside; }
+  details.faq div { padding: 0 8px 12px; font-size: 14px; color: #333; }
+  .cta-row { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 12px; }
+  .steps { padding-left: 1.4em; font-size: 14px; }
+  .steps li { margin-top: 6px; }
+  .chat { display: flex; flex-direction: column; gap: 10px; margin-top: 12px; }
+  .bubble { max-width: 88%; padding: 10px 14px; border-radius: 14px; font-size: 14px; }
+  .bubble.bot { background: #f1f1f1; align-self: flex-start; border-bottom-left-radius: 4px; }
+  .bubble.user { background: var(--primary-soft); align-self: flex-end; border-bottom-right-radius: 4px; }
+  .reco { border-left: 4px solid var(--primary); background: var(--primary-soft); padding: 12px 14px; border-radius: 0 10px 10px 0; margin-top: 12px; font-size: 14px; }
+  .note { background: var(--hold-soft); color: var(--hold); border-radius: 10px; padding: 8px 12px; font-size: 12px; margin-top: 16px; }
+  .kpi-table { width: 100%; border-collapse: collapse; font-size: 13px; margin-top: 8px; }
+  .kpi-table th, .kpi-table td { border-bottom: 1px solid var(--border); padding: 6px 8px; text-align: left; }
+  .kpi-table td.num { text-align: right; font-variant-numeric: tabular-nums; }
+  .toolbar { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+  .toolbar button { font-size: 12px; padding: 6px 10px; }
+  .hidden { display: none !important; }
+  footer { margin-top: 32px; text-align: center; font-size: 11px; color: var(--muted); }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>中小企業セキュリティ対策度診断 — 3分で自社の弱点がわかる（無料）</h1>
+    <p class="sub">5問・3分・登録不要。本診断は一般的な情報提供であり、専門的なセキュリティ監査ではありません。</p>
+  </header>
+
+  <!-- ================= 診断画面 ================= -->
+  <section id="quiz" class="card">
+    <p class="progress" id="quiz-progress"></p>
+    <h2 id="quiz-question"></h2>
+    <div class="choices" id="quiz-choices"></div>
+  </section>
+
+  <!-- ================= 結果画面 ================= -->
+  <section id="result" class="hidden">
+    <div class="card">
+      <span class="badge" id="result-type-label"></span>
+      <h2 style="margin-top:8px" id="result-title"></h2>
+      <p id="result-body" style="font-size:14px"></p>
+    </div>
+
+    <!-- フォロー導線パネル（variant=followup のみ表示） -->
+    <div id="follow-panel">
+      <div class="card">
+        <h2>次にやること</h2>
+        <ol class="steps" id="next-steps"></ol>
+      </div>
+
+      <div class="card">
+        <h2>よくある質問</h2>
+        <div id="faq-list"></div>
+      </div>
+
+      <div class="card">
+        <h2>対応状況ナビ</h2>
+        <p class="sub">あてはまるものを選ぶだけで、一般的な進め方を表示します（AIチャットではありません）</p>
+        <div class="chat" id="chat-area"></div>
+        <div class="choices" id="chat-choices"></div>
+        <div id="chat-reco"></div>
+      </div>
+
+      <div class="card">
+        <h2>次のアクション</h2>
+        <div class="cta-row" id="cta-row"></div>
+        <p class="sub" style="margin-top:8px">※「PR」表記のリンクはアフィリエイト広告です。紹介の有無が診断結果に影響することはありません。</p>
+      </div>
+    </div>
+
+    <div class="cta-row" style="margin-top:16px">
+      <button onclick="restart()">診断をやり直す</button>
+    </div>
+  </section>
+
+  <!-- ================= 計測パネル（運用者用・?debug=1 で表示） ================= -->
+  <section id="metrics" class="card hidden">
+    <h2>計測パネル（運用者用）</h2>
+    <p class="sub">イベントはこのブラウザのlocalStorageのみに保存。外部送信はありません。</p>
+    <table class="kpi-table" id="kpi-table"></table>
+    <div class="toolbar">
+      <button onclick="exportEvents()">イベントJSONをコピー</button>
+      <button onclick="resetEvents()">計測をリセット</button>
+      <button onclick="renderMetrics()">再集計</button>
+    </div>
+  </section>
+
+  <p class="note">
+    本診断は一般的な情報提供であり、専門的なセキュリティ監査・助言ではありません。被害が疑われる場合はIPAや警察のサイバー犯罪相談窓口へ。
+    一次情報:
+    <a href="https://www.ipa.go.jp/security/guide/sme/about.html" target="_blank" rel="noopener">IPA 中小企業の情報セキュリティ対策ガイドライン</a>。
+    入力内容・個人情報は保存も送信もされません（行動イベントのみブラウザ内記録）。
+  </p>
+
+  <section class="card" style="font-size:12px;color:var(--muted)">
+    <details>
+      <summary style="cursor:pointer;font-weight:600">運営者情報・免責事項・プライバシー</summary>
+      <div style="margin-top:8px;display:flex;flex-direction:column;gap:6px">
+        <p>運営: DealRadar（個人運営）。お問い合わせは公開後に記載するフォームよりお願いします。</p>
+        <p>免責: 本診断は一般的な情報提供であり、専門的なセキュリティ監査・助言ではありません。判定はご回答に基づく簡易的なものです。導入判断はご自身の責任で行ってください。</p>
+        <p>広告: 「PR」表記のリンクはアフィリエイトプログラムによる広告です。当サイトはリンク経由の申込により報酬を受け取ることがありますが、診断結果はその影響を受けません。</p>
+        <p>プライバシー: 氏名・メールアドレス等の個人情報は収集しません。診断の回答内容は送信されず、行動イベント（表示・クリック）のみお使いのブラウザ内（localStorage）に保存されます。</p>
+      </div>
+    </details>
+  </section>
+  <footer>DealRadar セキュリティ対策度診断 — variant: <span id="variant-label"></span></footer>
+</main>
+
+<script>
+"use strict";
+/* ========== バリアント（A/B）==========
+   followup: フォロー導線あり / control: 結果のみ（ベースライン計測用）
+   URLパラメータ ?variant= で固定可。指定なしは50/50でランダム割当し、localStorageに固定。 */
+const params = new URLSearchParams(location.search);
+let variant = params.get("variant");
+if (variant !== "followup" && variant !== "control") {
+  variant = localStorage.getItem("dr_poc_variant");
+  if (!variant) {
+    variant = Math.random() < 0.5 ? "followup" : "control";
+    localStorage.setItem("dr_poc_variant", variant);
+  }
+}
+document.getElementById("variant-label").textContent = variant;
+
+/* ========== 計測（localStorageのみ・個人情報なし） ========== */
+const EVENTS_KEY = "dr_poc_events_v1";
+function track(event_name, props) {
+  try {
+    const events = JSON.parse(localStorage.getItem(EVENTS_KEY) || "[]");
+    events.push({ event_name, ts: new Date().toISOString(), page_variant: variant, ...(props || {}) });
+    localStorage.setItem(EVENTS_KEY, JSON.stringify(events));
+  } catch (e) { /* 計測失敗でUIを壊さない */ }
+}
+function eventsAll() {
+  try { return JSON.parse(localStorage.getItem(EVENTS_KEY) || "[]"); } catch (e) { return []; }
+}
+
+/* ========== 診断コンテンツ ========== */
+const QUESTIONS = [
+  { q: "パスワードの管理方法は？", choices: [
+    ["pw_mgr", "パスワード管理ツールを使っている"], ["pw_same", "覚えやすい同じものを使い回している"],
+    ["pw_paper", "紙やExcelにまとめている"], ["pw_unknown", "人によってバラバラ・不明"] ] },
+  { q: "業務PCのOS・ソフトの更新は？", choices: [
+    ["up_auto", "自動更新+定期確認"], ["up_auto_only", "自動更新まかせ"],
+    ["up_manual", "気づいたときだけ"], ["up_none", "止めている・不明"] ] },
+  { q: "重要データのバックアップは？", choices: [
+    ["bk_auto", "自動で別の場所に取れている"], ["bk_manual", "手動でときどき"],
+    ["bk_same", "同じPC内にコピーがあるだけ"], ["bk_none", "取っていない"] ] },
+  { q: "従業員への注意喚起（不審メール等）は？", choices: [
+    ["edu_rule", "ルールがあり周知している"], ["edu_adhoc", "口頭でたまに"],
+    ["edu_none", "特にしていない"], ["edu_solo", "従業員はいない（自分のみ）"] ] },
+  { q: "セキュリティソフトの導入状況は？", choices: [
+    ["av_paid", "有料製品を全PCに"], ["av_free", "無料のもの・OS標準のみ"],
+    ["av_partial", "一部のPCだけ"], ["av_unknown", "分からない"] ] },
+];
+
+const RESULT_TYPES = {
+  ready:   { label: "基本対策 実施型", title: "基本対策 実施型",
+    body: "基本的な対策は実施できています。次は「復旧できるか」（バックアップからの復元テスト）と従業員教育の定着が論点です。" },
+  partial: { label: "一部弱点型", title: "一部弱点型",
+    body: "いくつか弱点があります。攻撃は最も弱い1点を突くため、下の「弱点の可能性がある箇所」から優先的に塞ぎましょう。" },
+  risk:    { label: "早期対応推奨型", title: "早期対応推奨型",
+    body: "パスワード・更新・バックアップのうち複数に弱点の可能性があります。1つずつで大丈夫です。今週1つだけ着手しましょう。" },
+};
+
+function computeResultType(answers) {
+  let gaps = 0;
+  if (answers[0] === "pw_same" || answers[0] === "pw_unknown") gaps++;
+  if (answers[1] === "up_manual" || answers[1] === "up_none") gaps++;
+  if (answers[2] === "bk_same" || answers[2] === "bk_none") gaps++;
+  if (answers[3] === "edu_none") gaps++;
+  if (answers[4] === "av_partial" || answers[4] === "av_unknown") gaps++;
+  if (gaps === 0) return "ready";
+  return gaps >= 3 ? "risk" : "partial";
+}
+
+/* result_type別のフォロー導線コンテンツ */
+const FOLLOW = {
+  ready: {
+    steps: ["年1回のバックアップ復元テストを予定に入れる",
+            "下のナビで気になる項目を確認",
+            "従業員向けの注意喚起ルールを文書化する"],
+    faqs: [
+      ["faq_test", "復元テストとは？", "バックアップから実際にファイルを戻せるか試すことです。取れているつもりで戻せないのが典型的な事故です。"],
+      ["faq_hoken", "サイバー保険は必要？", "事業内容によります。まず技術的対策と復旧手順を整えるのが先です。"],
+      ["faq_next", "次に何を強化すべき？", "多要素認証(ログインの2段階化)が費用対効果の高い次の一手です。"] ],
+  },
+  partial: {
+    steps: ["下の「弱点の可能性がある箇所」を確認",
+            "今週やる1つを決める(おすすめはバックアップ)",
+            "パスワードの使い回しをやめる計画を立てる"],
+    faqs: [
+      ["faq_order", "どれから直す？", "①バックアップ ②パスワード ③更新、の順が復旧可能性の観点で一般的に効果的です。"],
+      ["faq_cost", "お金はかかる？", "パスワード管理・自動更新・基本バックアップは無料〜少額で始められます。"],
+      ["faq_tool", "ソフトを入れれば安心？", "ソフトは対策の一部です。パスワードとバックアップの運用がそろって効果が出ます。"] ],
+  },
+  risk: {
+    steps: ["今週:バックアップを1回取る(まずは手動でOK)",
+            "来週:主要サービスのパスワードを変えて使い回しをやめる",
+            "再来週:OSとソフトの自動更新を有効にする"],
+    faqs: [
+      ["faq_first", "最初の一歩は？", "請求書・顧客リストなど「消えたら困るファイル」をUSBやクラウドに1部コピーすることからで大丈夫です。"],
+      ["faq_ransom", "ランサムウェアが不安", "データを人質に取られる攻撃です。オフライン・別領域のバックアップが最も確実な備えです。"],
+      ["faq_pro", "専門家に頼むべき？", "まず本診断の基本3点を整えると、相談時も話が早く費用も抑えられます。"] ],
+  },
+};
+
+/* 選択式チャット風UI（LLMなし・自由入力なし） */
+const GUIDED = {
+  start: "いまの状況に近いものを選んでください。",
+  choices: [
+    { id: "c_pw", label: "パスワード管理を何とかしたい",
+      reco: { id: "r_pw", text: "→ パスワード管理ツール(無料枠あり)を1つ選び、まず自分のアカウントから移行しましょう。全社展開は自分が慣れてからで大丈夫です。" } },
+    { id: "c_bk", label: "バックアップの正しいやり方が分からない",
+      reco: { id: "r_bk", text: "→ 「3-2-1」(3部・2種類の媒体・1部は別の場所)が理想ですが、最初は「重要フォルダをクラウドに自動同期」だけでも大きな前進です。" } },
+    { id: "c_mail", label: "不審メールが怖い",
+      reco: { id: "r_mail", text: "→ 「送信元アドレスの確認」「リンクを押す前にURLを見る」「添付は開く前に一呼吸」の3点を紙に貼るだけでも事故率は下がります。判断に迷うメールの相談先(上長・IT担当)を決めておきましょう。" } },
+    { id: "c_hint", label: "何から学ぶべきか分からない",
+      reco: { id: "r_hint", text: "→ IPA(情報処理推進機構)の「中小企業の情報セキュリティ対策ガイドライン」が無料で最も体系的です(結果ページ下部リンク)。5分でできる自社診断も公開されています。" } },
+  ],
+};
+
+// 判定の透明性: 結果ページに「なぜこの判定か」を明示する
+const RESULT_REASONS = {
+  ready: "判定理由: 5つの設問すべてで基本対策に沿った回答が選ばれたためです。",
+  partial: "判定理由: 一部の設問で対策が不十分な可能性のある回答があったためです。",
+  risk: "判定理由: 3つ以上の設問で弱点の可能性がある回答が選ばれたためです。",
+};
+
+function ctasForType(type) {
+  const cfg = window.CTA_CONFIG || { common: [], byType: {} };
+  const list = [...((cfg.byType && cfg.byType[type]) || []), ...(cfg.common || [])];
+  return list.filter((c) => c && c.url); // URL未設定のCTAは表示しない
+}
+
+/* ========== 診断フロー ========== */
+let answers = [];
+let qIndex = 0;
+
+function renderQuestion() {
+  const item = QUESTIONS[qIndex];
+  document.getElementById("quiz-progress").textContent = `質問 ${qIndex + 1} / ${QUESTIONS.length}`;
+  document.getElementById("quiz-question").textContent = item.q;
+  const box = document.getElementById("quiz-choices");
+  box.innerHTML = "";
+  for (const [id, label] of item.choices) {
+    const b = document.createElement("button");
+    b.textContent = label;
+    b.onclick = () => { answers[qIndex] = id; qIndex += 1;
+      qIndex < QUESTIONS.length ? renderQuestion() : showResult(); };
+    box.appendChild(b);
+  }
+}
+
+function showResult() {
+  const type = computeResultType(answers);
+  const rt = RESULT_TYPES[type];
+  document.getElementById("quiz").classList.add("hidden");
+  document.getElementById("result").classList.remove("hidden");
+  document.getElementById("result-type-label").textContent = rt.label;
+  document.getElementById("result-title").textContent = rt.title;
+  document.getElementById("result-body").textContent = rt.body + " " + (RESULT_REASONS[type] || "");
+
+  track("diagnosis_result_view", { result_type: type });
+
+  const panel = document.getElementById("follow-panel");
+  if (variant !== "followup") { panel.classList.add("hidden"); renderCtasInto(document.getElementById("result").querySelector(".card"), type); return; }
+
+  /* 次にやること */
+  const steps = document.getElementById("next-steps");
+  steps.innerHTML = "";
+  for (const s of FOLLOW[type].steps) { const li = document.createElement("li"); li.textContent = s; steps.appendChild(li); }
+
+  /* FAQ */
+  const faqBox = document.getElementById("faq-list");
+  faqBox.innerHTML = "";
+  for (const [faqId, q, a] of FOLLOW[type].faqs) {
+    const d = document.createElement("details"); d.className = "faq";
+    const s = document.createElement("summary"); s.textContent = q;
+    const body = document.createElement("div"); body.textContent = a;
+    d.appendChild(s); d.appendChild(body);
+    d.addEventListener("toggle", () => { if (d.open) track("faq_item_click", { faq_id: faqId, result_type: type }); });
+    faqBox.appendChild(d);
+  }
+
+  /* 選択式チャット風UI */
+  renderGuided(type);
+
+  /* CTA */
+  renderCtas(type);
+}
+
+function renderGuided(type) {
+  track("guided_question_start", { result_type: type });
+  const chat = document.getElementById("chat-area");
+  chat.innerHTML = "";
+  addBubble(chat, "bot", GUIDED.start);
+  const box = document.getElementById("chat-choices");
+  box.innerHTML = "";
+  document.getElementById("chat-reco").innerHTML = "";
+  for (const choice of GUIDED.choices) {
+    const b = document.createElement("button");
+    b.textContent = choice.label;
+    b.onclick = () => {
+      track("guided_question_answer_click", { choice_id: choice.id, result_type: type });
+      for (const other of box.querySelectorAll("button")) other.classList.remove("selected");
+      b.classList.add("selected");
+      addBubble(chat, "user", choice.label, true);
+      const recoBox = document.getElementById("chat-reco");
+      recoBox.innerHTML = "";
+      const reco = document.createElement("p"); reco.className = "reco"; reco.textContent = choice.reco.text;
+      recoBox.appendChild(reco);
+      track("guided_question_complete", { recommendation_id: choice.reco.id });
+    };
+    box.appendChild(b);
+  }
+}
+
+function addBubble(chat, who, text, replaceUser) {
+  if (replaceUser) { const prev = chat.querySelectorAll(".bubble.user"); for (const p of prev) p.remove(); }
+  const el = document.createElement("div"); el.className = `bubble ${who}`; el.textContent = text;
+  chat.appendChild(el);
+}
+
+function renderCtas(type) { renderCtasInto(document.getElementById("cta-row"), type); }
+function renderCtasInto(container, type) {
+  let row = container;
+  if (!row.classList.contains("cta-row")) {
+    row = document.createElement("div"); row.className = "cta-row"; container.appendChild(row);
+  }
+  row.innerHTML = "";
+  const ctas = ctasForType(type);
+  if (ctas.length === 0) {
+    const p = document.createElement("p"); p.className = "sub";
+    p.textContent = "おすすめ情報は準備中です。";
+    row.appendChild(p);
+    return;
+  }
+  for (const cta of ctas) {
+    if (cta.url === "#retry") {
+      const b = document.createElement("button");
+      b.textContent = cta.label;
+      b.onclick = () => { track("next_action_cta_click", { cta_id: cta.id, result_type: type }); restart(); };
+      row.appendChild(b);
+      continue;
+    }
+    const a = document.createElement("a");
+    a.href = cta.url; a.target = "_blank"; a.rel = "noopener sponsored";
+    a.className = cta.primary ? "primary" : "";
+    a.style.cssText = "display:inline-flex;align-items:center;gap:6px;text-decoration:none;border-radius:10px;padding:10px 14px;" +
+      (cta.primary ? "background:var(--primary);color:#fff;font-weight:600;" : "border:1px solid var(--border);background:var(--card);color:inherit;");
+    a.textContent = cta.label;
+    if (cta.pr) {
+      const chip = document.createElement("span");
+      chip.textContent = "PR";
+      chip.style.cssText = "font-size:10px;padding:1px 6px;border-radius:999px;background:rgba(255,255,255,.25);border:1px solid currentColor;";
+      a.appendChild(chip);
+    }
+    a.addEventListener("click", () => {
+      track("next_action_cta_click", { cta_id: cta.id, result_type: type });
+      if (cta.pr) track("paid_consultation_cta_click", { cta_id: cta.id, result_type: type });
+    });
+    row.appendChild(a);
+  }
+}
+
+function restart() {
+  answers = []; qIndex = 0;
+  document.getElementById("result").classList.add("hidden");
+  document.getElementById("quiz").classList.remove("hidden");
+  renderQuestion();
+}
+
+/* 離脱計測 */
+window.addEventListener("pagehide", () => {
+  if (!document.getElementById("result").classList.contains("hidden")) {
+    track("result_page_exit", {});
+  }
+});
+
+/* ========== KPI集計（?debug=1） ========== */
+function countBy(events, name, extra) {
+  return events.filter((e) => e.event_name === name && (!extra || extra(e))).length;
+}
+function pct(n, d) { return d ? `${((n / d) * 100).toFixed(1)}%` : "-"; }
+function renderMetrics() {
+  const table = document.getElementById("kpi-table");
+  const rows = [["KPI", "followup", "control"]];
+  for (const v of ["followup", "control"]) { void v; }
+  const byVariant = (v) => eventsAll().filter((e) => e.page_variant === v);
+  const kpiRow = (label, fn) => [label, fn(byVariant("followup")), fn(byVariant("control"))];
+  const views = (ev) => countBy(ev, "diagnosis_result_view");
+  rows.push(kpiRow("診断結果表示（分母）", (ev) => String(views(ev))));
+  rows.push(kpiRow("next_action_cta_click_rate（Primary）", (ev) => pct(countBy(ev, "next_action_cta_click"), views(ev))));
+  rows.push(kpiRow("paid CTA rate", (ev) => pct(countBy(ev, "paid_consultation_cta_click"), views(ev))));
+  rows.push(kpiRow("FAQ click rate", (ev) => pct(countBy(ev, "faq_item_click"), views(ev))));
+  rows.push(kpiRow("guided start rate", (ev) => pct(countBy(ev, "guided_question_start"), views(ev))));
+  rows.push(kpiRow("guided complete rate", (ev) => pct(countBy(ev, "guided_question_complete"), countBy(ev, "guided_question_start"))));
+  table.innerHTML = rows
+    .map((r, i) => `<tr>${r.map((c) => (i === 0 ? `<th>${c}</th>` : `<td class="${/[%\d-]/.test(c[0]) ? "num" : ""}">${c}</td>`)).join("")}</tr>`)
+    .join("");
+}
+function exportEvents() {
+  const data = JSON.stringify(eventsAll(), null, 2);
+  navigator.clipboard?.writeText(data).then(
+    () => alert(`イベント${eventsAll().length}件をクリップボードへコピーしました`),
+    () => prompt("コピーできない場合は手動でコピーしてください", data)
+  );
+}
+function resetEvents() {
+  if (confirm("このブラウザの計測イベントをすべて削除します。よいですか？")) {
+    localStorage.removeItem(EVENTS_KEY);
+    renderMetrics();
+  }
+}
+
+/* ========== 起動 ========== */
+if (params.get("debug") === "1") {
+  document.getElementById("metrics").classList.remove("hidden");
+  renderMetrics();
+}
+renderQuestion();
+</script>
+</body>
+</html>

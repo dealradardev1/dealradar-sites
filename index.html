@@ -1,0 +1,460 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DealRadar 無料AI活用診断 — 3分でわかる、あなたの会社のAI活用ポテンシャル</title>
+<script src="cta_config.js"></script>
+<style>
+  /* Issue #5 PoC: 単一ファイル・外部依存なし・外部送信なし。
+     計測はlocalStorageの行動イベントのみ（個人情報・自由入力は保存しない）。 */
+  :root {
+    --bg: #fafafa; --card: #ffffff; --fg: #1c1c1c; --muted: #6b6b6b;
+    --border: #e4e4e4; --primary: #17605e; --primary-soft: #e7f2f1;
+    --hold: #8a6d1f; --hold-soft: #faf3dd; --radius: 12px;
+  }
+  * { box-sizing: border-box; margin: 0; }
+  body {
+    font-family: "Hiragino Kaku Gothic ProN", "Noto Sans JP", "Yu Gothic UI", Meiryo, sans-serif;
+    background: var(--bg); color: var(--fg); font-size: 15px; line-height: 1.8;
+    font-feature-settings: "palt";
+  }
+  main { max-width: 720px; margin: 0 auto; padding: 24px 16px 64px; }
+  h1 { font-size: 22px; letter-spacing: .01em; }
+  h2 { font-size: 17px; margin-bottom: 8px; }
+  h3 { font-size: 15px; }
+  .sub { color: var(--muted); font-size: 13px; }
+  .card {
+    background: var(--card); border: 1px solid var(--border); border-radius: var(--radius);
+    padding: 20px; margin-top: 16px;
+  }
+  button {
+    font: inherit; cursor: pointer; border-radius: 10px; border: 1px solid var(--border);
+    background: var(--card); padding: 10px 14px; transition: background .15s;
+  }
+  button:hover { background: #f0f0f0; }
+  button.primary { background: var(--primary); border-color: var(--primary); color: #fff; font-weight: 600; }
+  button.primary:hover { filter: brightness(1.1); }
+  .choices { display: flex; flex-direction: column; gap: 8px; margin-top: 12px; }
+  .choices button { text-align: left; }
+  .choices button.selected { border-color: var(--primary); background: var(--primary-soft); }
+  .progress { font-size: 12px; color: var(--muted); margin-bottom: 4px; }
+  .badge {
+    display: inline-block; background: var(--primary-soft); color: var(--primary);
+    border-radius: 999px; padding: 2px 12px; font-size: 13px; font-weight: 600;
+  }
+  details.faq { border-top: 1px solid var(--border); }
+  details.faq:last-of-type { border-bottom: 1px solid var(--border); }
+  details.faq summary { cursor: pointer; padding: 10px 4px; font-weight: 600; font-size: 14px; list-style-position: inside; }
+  details.faq div { padding: 0 8px 12px; font-size: 14px; color: #333; }
+  .cta-row { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 12px; }
+  .steps { padding-left: 1.4em; font-size: 14px; }
+  .steps li { margin-top: 6px; }
+  .chat { display: flex; flex-direction: column; gap: 10px; margin-top: 12px; }
+  .bubble { max-width: 88%; padding: 10px 14px; border-radius: 14px; font-size: 14px; }
+  .bubble.bot { background: #f1f1f1; align-self: flex-start; border-bottom-left-radius: 4px; }
+  .bubble.user { background: var(--primary-soft); align-self: flex-end; border-bottom-right-radius: 4px; }
+  .reco { border-left: 4px solid var(--primary); background: var(--primary-soft); padding: 12px 14px; border-radius: 0 10px 10px 0; margin-top: 12px; font-size: 14px; }
+  .note { background: var(--hold-soft); color: var(--hold); border-radius: 10px; padding: 8px 12px; font-size: 12px; margin-top: 16px; }
+  .kpi-table { width: 100%; border-collapse: collapse; font-size: 13px; margin-top: 8px; }
+  .kpi-table th, .kpi-table td { border-bottom: 1px solid var(--border); padding: 6px 8px; text-align: left; }
+  .kpi-table td.num { text-align: right; font-variant-numeric: tabular-nums; }
+  .toolbar { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+  .toolbar button { font-size: 12px; padding: 6px 10px; }
+  .hidden { display: none !important; }
+  footer { margin-top: 32px; text-align: center; font-size: 11px; color: var(--muted); }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>DealRadar 無料AI活用診断</h1>
+    <p class="sub">3分でわかる、あなたの会社のAI活用ポテンシャル（費用はかかりません）</p>
+  </header>
+
+  <!-- ================= 診断画面 ================= -->
+  <section id="quiz" class="card">
+    <p class="progress" id="quiz-progress"></p>
+    <h2 id="quiz-question"></h2>
+    <div class="choices" id="quiz-choices"></div>
+  </section>
+
+  <!-- ================= 結果画面 ================= -->
+  <section id="result" class="hidden">
+    <div class="card">
+      <span class="badge" id="result-type-label"></span>
+      <h2 style="margin-top:8px" id="result-title"></h2>
+      <p id="result-body" style="font-size:14px"></p>
+    </div>
+
+    <!-- フォロー導線パネル（variant=followup のみ表示） -->
+    <div id="follow-panel">
+      <div class="card">
+        <h2>次にやること</h2>
+        <ol class="steps" id="next-steps"></ol>
+      </div>
+
+      <div class="card">
+        <h2>よくある質問</h2>
+        <div id="faq-list"></div>
+      </div>
+
+      <div class="card">
+        <h2>かんたん相談ナビ</h2>
+        <p class="sub">あてはまるものを選ぶだけで、おすすめの進め方を表示します（AIチャットではありません）</p>
+        <div class="chat" id="chat-area"></div>
+        <div class="choices" id="chat-choices"></div>
+        <div id="chat-reco"></div>
+      </div>
+
+      <div class="card">
+        <h2>次のアクション</h2>
+        <div class="cta-row" id="cta-row"></div>
+        <p class="sub" style="margin-top:8px">※「PR」表記のリンクはアフィリエイト広告です。紹介の有無が診断結果に影響することはありません。</p>
+      </div>
+    </div>
+
+    <div class="cta-row" style="margin-top:16px">
+      <button onclick="restart()">診断をやり直す</button>
+    </div>
+  </section>
+
+  <!-- ================= 計測パネル（運用者用・?debug=1 で表示） ================= -->
+  <section id="metrics" class="card hidden">
+    <h2>計測パネル（運用者用）</h2>
+    <p class="sub">イベントはこのブラウザのlocalStorageのみに保存。外部送信はありません。</p>
+    <table class="kpi-table" id="kpi-table"></table>
+    <div class="toolbar">
+      <button onclick="exportEvents()">イベントJSONをコピー</button>
+      <button onclick="resetEvents()">計測をリセット</button>
+      <button onclick="renderMetrics()">再集計</button>
+    </div>
+  </section>
+
+  <p class="note">
+    入力内容・個人情報は保存も送信もされません。
+    表示・クリックなどの行動イベントのみ、このブラウザ内に記録されます。
+  </p>
+
+  <section class="card" style="font-size:12px;color:var(--muted)">
+    <details>
+      <summary style="cursor:pointer;font-weight:600">運営者情報・免責事項・プライバシー</summary>
+      <div style="margin-top:8px;display:flex;flex-direction:column;gap:6px">
+        <p>運営: DealRadar（個人運営）。お問い合わせは公開後に記載するフォームよりお願いします。</p>
+        <p>免責: 本診断は一般的な情報提供であり、個別の経営・法務・税務アドバイスではありません。判定はご回答に基づく簡易的なものです。導入判断はご自身の責任で行ってください。</p>
+        <p>広告: 「PR」表記のリンクはアフィリエイトプログラムによる広告です。当サイトはリンク経由の申込により報酬を受け取ることがありますが、診断結果はその影響を受けません。</p>
+        <p>プライバシー: 氏名・メールアドレス等の個人情報は収集しません。診断の回答内容は送信されず、行動イベント（表示・クリック）のみお使いのブラウザ内（localStorage）に保存されます。</p>
+      </div>
+    </details>
+  </section>
+  <footer>DealRadar 無料AI活用診断 — variant: <span id="variant-label"></span></footer>
+</main>
+
+<script>
+"use strict";
+/* ========== バリアント（A/B）==========
+   followup: フォロー導線あり / control: 結果のみ（ベースライン計測用）
+   URLパラメータ ?variant= で固定可。指定なしは50/50でランダム割当し、localStorageに固定。 */
+const params = new URLSearchParams(location.search);
+let variant = params.get("variant");
+if (variant !== "followup" && variant !== "control") {
+  variant = localStorage.getItem("dr_poc_variant");
+  if (!variant) {
+    variant = Math.random() < 0.5 ? "followup" : "control";
+    localStorage.setItem("dr_poc_variant", variant);
+  }
+}
+document.getElementById("variant-label").textContent = variant;
+
+/* ========== 計測（localStorageのみ・個人情報なし） ========== */
+const EVENTS_KEY = "dr_poc_events_v1";
+function track(event_name, props) {
+  try {
+    const events = JSON.parse(localStorage.getItem(EVENTS_KEY) || "[]");
+    events.push({ event_name, ts: new Date().toISOString(), page_variant: variant, ...(props || {}) });
+    localStorage.setItem(EVENTS_KEY, JSON.stringify(events));
+  } catch (e) { /* 計測失敗でUIを壊さない */ }
+}
+function eventsAll() {
+  try { return JSON.parse(localStorage.getItem(EVENTS_KEY) || "[]"); } catch (e) { return []; }
+}
+
+/* ========== 診断コンテンツ ========== */
+const QUESTIONS = [
+  { q: "いちばん時間を取られている業務はどれですか？", choices: [
+    ["sales", "営業・見込み客への対応"], ["backoffice", "請求・受発注などの事務作業"],
+    ["support", "問い合わせ・サポート対応"], ["research", "情報収集・調査"] ] },
+  { q: "AIやITツールの導入状況は？", choices: [
+    ["none", "ほとんど使っていない"], ["some", "一部の業務で使っている"],
+    ["active", "積極的に使っている"] ] },
+  { q: "新しい取り組みに使える月の予算感は？", choices: [
+    ["low", "〜1万円"], ["mid", "1〜5万円"], ["high", "5万円以上"] ] },
+  { q: "導入で最も不安なことは？", choices: [
+    ["cost", "費用対効果が見えないこと"], ["security", "セキュリティ・情報漏えい"],
+    ["skill", "使いこなせるか（社内スキル）"], ["time", "検討する時間がないこと"] ] },
+];
+
+const RESULT_TYPES = {
+  quick_win:  { label: "スモールスタート型", title: "小さく始めてすぐ効果が出やすい状態です",
+    body: "現在の業務には、低コストのAI・自動化ツールで短期間に改善できる領域があります。まずは1業務・1か月・低予算で試し、効果を数字で確かめるのがおすすめです。" },
+  automation: { label: "業務自動化 優先型", title: "定型業務の自動化から入るのが最短ルートです",
+    body: "事務・定型作業の比率が高いため、AIより先にワークフロー自動化の効果が出やすい状態です。請求・受発注まわりの小さな自動化から始めましょう。" },
+  guarded:    { label: "リスク整理 優先型", title: "先にセキュリティ・ルールの不安を解消しましょう",
+    body: "導入意欲はあるものの、セキュリティや運用ルールの不安がブレーキになっています。個人情報を扱わない範囲での自己点検から始めるのが安全です。" },
+};
+
+function computeResultType(answers) {
+  if (answers[3] === "security") return "guarded";
+  if (answers[0] === "backoffice") return "automation";
+  return "quick_win";
+}
+
+/* result_type別のフォロー導線コンテンツ */
+const FOLLOW = {
+  quick_win: {
+    steps: ["診断結果を社内で共有する（このページのまま見せられます）",
+            "下の「かんたん相談ナビ」で自社に近い悩みを選ぶ",
+            "おすすめアクションを1つ選び、1か月だけ試す"],
+    faqs: [
+      ["faq_cost", "費用はどのくらいかかりますか？", "スモールスタートの場合、月1万円以下で試せる施策から提案します。効果が数字で見えてから広げる前提です。"],
+      ["faq_skill", "ITに詳しい社員がいなくても大丈夫？", "初期の施策は「設定済みのものを使う」形を優先するため、専任者は不要です。"],
+      ["faq_time", "どのくらいで効果がわかりますか？", "多くの施策は1か月以内にクリック率・処理時間などの数字で判断できます。"] ],
+  },
+  automation: {
+    steps: ["時間を取られている定型業務を1つ書き出す",
+            "下の「かんたん相談ナビ」で近い業務を選ぶ",
+            "自動化テンプレートの資料を見る"],
+    faqs: [
+      ["faq_which", "どの業務から自動化すべき？", "毎日発生し、手順が決まっていて、件数が多い業務ほど効果が出ます。請求・受発注・問い合わせ一次対応が定番です。"],
+      ["faq_cost", "自動化の費用感は？", "既存ツールの範囲でできる施策を優先するため、まずは月数千円〜が目安です。"],
+      ["faq_fail", "失敗しないか不安です", "1業務だけ・1か月だけ・元に戻せる範囲だけ、の3条件で始めれば大きな失敗は避けられます。"] ],
+  },
+  guarded: {
+    steps: ["AI利用で「やらないこと」を先に決める（個人情報入力など）",
+            "下の「かんたん相談ナビ」で不安に近いものを選ぶ",
+            "セキュリティ自己点検チェックを実施する"],
+    faqs: [
+      ["faq_leak", "情報漏えいが心配です", "個人情報・機密情報をAIに入力しない運用ルールを先に決めるのが第一歩です。チェックリストで自己点検できます。"],
+      ["faq_rule", "社内ルールはどう作る？", "「入力してよい情報」「禁止する情報」「確認する人」の3点だけの最小ルールから始めるのが現実的です。"],
+      ["faq_start", "ルールができるまで何もできない？", "公開情報だけを使う業務（調査・下書き）は先行して試せます。"] ],
+  },
+};
+
+/* 選択式チャット風UI（LLMなし・自由入力なし） */
+const GUIDED = {
+  start: "いまのお悩みに近いものを選んでください。",
+  choices: [
+    { id: "c_effect", label: "効果が出るか確信が持てない",
+      reco: { id: "r_trial", text: "→ まず「1業務・1か月・予算1万円以内」の試験導入がおすすめです。効果は数字（時間削減・クリック率）だけで判断し、ダメなら即やめる前提で始めます。" } },
+    { id: "c_choose", label: "何から手を付けるべきか分からない",
+      reco: { id: "r_audit", text: "→ 業務の棚卸しシートで「毎日・手順固定・件数多」の業務に印を付けてください。上位1つが最初の対象です。再診断で業務別の提案も出せます。" } },
+    { id: "c_security", label: "セキュリティ・ルールが不安",
+      reco: { id: "r_check", text: "→ セキュリティ自己点検チェック（個人情報の入力禁止ルールなど3項目）から始めてください。ルール確定前でも公開情報のみの業務は試せます。" } },
+    { id: "c_budget", label: "予算をかけられない",
+      reco: { id: "r_free", text: "→ 無料枠・既存ツールの範囲でできる改善リストがあります。費用0円で1か月試し、効果が見えた分だけ予算化するのが安全です。" } },
+  ],
+};
+
+// 判定の透明性: 結果ページに「なぜこの判定か」を明示する
+const RESULT_REASONS = {
+  quick_win: "判定理由: 導入状況と予算感の回答から、低コストで着手できる余地が大きいと判定しました。",
+  automation: "判定理由: 「事務作業に時間を取られている」という回答から、定型業務の自動化を優先と判定しました。",
+  guarded: "判定理由: 「セキュリティが不安」という回答から、先にルール整備が必要と判定しました。",
+};
+
+function ctasForType(type) {
+  const cfg = window.CTA_CONFIG || { common: [], byType: {} };
+  const list = [...((cfg.byType && cfg.byType[type]) || []), ...(cfg.common || [])];
+  return list.filter((c) => c && c.url); // URL未設定のCTAは表示しない
+}
+
+/* ========== 診断フロー ========== */
+let answers = [];
+let qIndex = 0;
+
+function renderQuestion() {
+  const item = QUESTIONS[qIndex];
+  document.getElementById("quiz-progress").textContent = `質問 ${qIndex + 1} / ${QUESTIONS.length}`;
+  document.getElementById("quiz-question").textContent = item.q;
+  const box = document.getElementById("quiz-choices");
+  box.innerHTML = "";
+  for (const [id, label] of item.choices) {
+    const b = document.createElement("button");
+    b.textContent = label;
+    b.onclick = () => { answers[qIndex] = id; qIndex += 1;
+      qIndex < QUESTIONS.length ? renderQuestion() : showResult(); };
+    box.appendChild(b);
+  }
+}
+
+function showResult() {
+  const type = computeResultType(answers);
+  const rt = RESULT_TYPES[type];
+  document.getElementById("quiz").classList.add("hidden");
+  document.getElementById("result").classList.remove("hidden");
+  document.getElementById("result-type-label").textContent = rt.label;
+  document.getElementById("result-title").textContent = rt.title;
+  document.getElementById("result-body").textContent = rt.body + " " + (RESULT_REASONS[type] || "");
+
+  track("diagnosis_result_view", { result_type: type });
+
+  const panel = document.getElementById("follow-panel");
+  if (variant !== "followup") { panel.classList.add("hidden"); renderCtasInto(document.getElementById("result").querySelector(".card"), type); return; }
+
+  /* 次にやること */
+  const steps = document.getElementById("next-steps");
+  steps.innerHTML = "";
+  for (const s of FOLLOW[type].steps) { const li = document.createElement("li"); li.textContent = s; steps.appendChild(li); }
+
+  /* FAQ */
+  const faqBox = document.getElementById("faq-list");
+  faqBox.innerHTML = "";
+  for (const [faqId, q, a] of FOLLOW[type].faqs) {
+    const d = document.createElement("details"); d.className = "faq";
+    const s = document.createElement("summary"); s.textContent = q;
+    const body = document.createElement("div"); body.textContent = a;
+    d.appendChild(s); d.appendChild(body);
+    d.addEventListener("toggle", () => { if (d.open) track("faq_item_click", { faq_id: faqId, result_type: type }); });
+    faqBox.appendChild(d);
+  }
+
+  /* 選択式チャット風UI */
+  renderGuided(type);
+
+  /* CTA */
+  renderCtas(type);
+}
+
+function renderGuided(type) {
+  track("guided_question_start", { result_type: type });
+  const chat = document.getElementById("chat-area");
+  chat.innerHTML = "";
+  addBubble(chat, "bot", GUIDED.start);
+  const box = document.getElementById("chat-choices");
+  box.innerHTML = "";
+  document.getElementById("chat-reco").innerHTML = "";
+  for (const choice of GUIDED.choices) {
+    const b = document.createElement("button");
+    b.textContent = choice.label;
+    b.onclick = () => {
+      track("guided_question_answer_click", { choice_id: choice.id, result_type: type });
+      for (const other of box.querySelectorAll("button")) other.classList.remove("selected");
+      b.classList.add("selected");
+      addBubble(chat, "user", choice.label, true);
+      const recoBox = document.getElementById("chat-reco");
+      recoBox.innerHTML = "";
+      const reco = document.createElement("p"); reco.className = "reco"; reco.textContent = choice.reco.text;
+      recoBox.appendChild(reco);
+      track("guided_question_complete", { recommendation_id: choice.reco.id });
+    };
+    box.appendChild(b);
+  }
+}
+
+function addBubble(chat, who, text, replaceUser) {
+  if (replaceUser) { const prev = chat.querySelectorAll(".bubble.user"); for (const p of prev) p.remove(); }
+  const el = document.createElement("div"); el.className = `bubble ${who}`; el.textContent = text;
+  chat.appendChild(el);
+}
+
+function renderCtas(type) { renderCtasInto(document.getElementById("cta-row"), type); }
+function renderCtasInto(container, type) {
+  let row = container;
+  if (!row.classList.contains("cta-row")) {
+    row = document.createElement("div"); row.className = "cta-row"; container.appendChild(row);
+  }
+  row.innerHTML = "";
+  const ctas = ctasForType(type);
+  if (ctas.length === 0) {
+    const p = document.createElement("p"); p.className = "sub";
+    p.textContent = "おすすめ情報は準備中です。";
+    row.appendChild(p);
+    return;
+  }
+  for (const cta of ctas) {
+    if (cta.url === "#retry") {
+      const b = document.createElement("button");
+      b.textContent = cta.label;
+      b.onclick = () => { track("next_action_cta_click", { cta_id: cta.id, result_type: type }); restart(); };
+      row.appendChild(b);
+      continue;
+    }
+    const a = document.createElement("a");
+    a.href = cta.url; a.target = "_blank"; a.rel = "noopener sponsored";
+    a.className = cta.primary ? "primary" : "";
+    a.style.cssText = "display:inline-flex;align-items:center;gap:6px;text-decoration:none;border-radius:10px;padding:10px 14px;" +
+      (cta.primary ? "background:var(--primary);color:#fff;font-weight:600;" : "border:1px solid var(--border);background:var(--card);color:inherit;");
+    a.textContent = cta.label;
+    if (cta.pr) {
+      const chip = document.createElement("span");
+      chip.textContent = "PR";
+      chip.style.cssText = "font-size:10px;padding:1px 6px;border-radius:999px;background:rgba(255,255,255,.25);border:1px solid currentColor;";
+      a.appendChild(chip);
+    }
+    a.addEventListener("click", () => {
+      track("next_action_cta_click", { cta_id: cta.id, result_type: type });
+      if (cta.pr) track("paid_consultation_cta_click", { cta_id: cta.id, result_type: type });
+    });
+    row.appendChild(a);
+  }
+}
+
+function restart() {
+  answers = []; qIndex = 0;
+  document.getElementById("result").classList.add("hidden");
+  document.getElementById("quiz").classList.remove("hidden");
+  renderQuestion();
+}
+
+/* 離脱計測 */
+window.addEventListener("pagehide", () => {
+  if (!document.getElementById("result").classList.contains("hidden")) {
+    track("result_page_exit", {});
+  }
+});
+
+/* ========== KPI集計（?debug=1） ========== */
+function countBy(events, name, extra) {
+  return events.filter((e) => e.event_name === name && (!extra || extra(e))).length;
+}
+function pct(n, d) { return d ? `${((n / d) * 100).toFixed(1)}%` : "-"; }
+function renderMetrics() {
+  const table = document.getElementById("kpi-table");
+  const rows = [["KPI", "followup", "control"]];
+  for (const v of ["followup", "control"]) { void v; }
+  const byVariant = (v) => eventsAll().filter((e) => e.page_variant === v);
+  const kpiRow = (label, fn) => [label, fn(byVariant("followup")), fn(byVariant("control"))];
+  const views = (ev) => countBy(ev, "diagnosis_result_view");
+  rows.push(kpiRow("診断結果表示（分母）", (ev) => String(views(ev))));
+  rows.push(kpiRow("next_action_cta_click_rate（Primary）", (ev) => pct(countBy(ev, "next_action_cta_click"), views(ev))));
+  rows.push(kpiRow("paid CTA rate", (ev) => pct(countBy(ev, "paid_consultation_cta_click"), views(ev))));
+  rows.push(kpiRow("FAQ click rate", (ev) => pct(countBy(ev, "faq_item_click"), views(ev))));
+  rows.push(kpiRow("guided start rate", (ev) => pct(countBy(ev, "guided_question_start"), views(ev))));
+  rows.push(kpiRow("guided complete rate", (ev) => pct(countBy(ev, "guided_question_complete"), countBy(ev, "guided_question_start"))));
+  table.innerHTML = rows
+    .map((r, i) => `<tr>${r.map((c) => (i === 0 ? `<th>${c}</th>` : `<td class="${/[%\d-]/.test(c[0]) ? "num" : ""}">${c}</td>`)).join("")}</tr>`)
+    .join("");
+}
+function exportEvents() {
+  const data = JSON.stringify(eventsAll(), null, 2);
+  navigator.clipboard?.writeText(data).then(
+    () => alert(`イベント${eventsAll().length}件をクリップボードへコピーしました`),
+    () => prompt("コピーできない場合は手動でコピーしてください", data)
+  );
+}
+function resetEvents() {
+  if (confirm("このブラウザの計測イベントをすべて削除します。よいですか？")) {
+    localStorage.removeItem(EVENTS_KEY);
+    renderMetrics();
+  }
+}
+
+/* ========== 起動 ========== */
+if (params.get("debug") === "1") {
+  document.getElementById("metrics").classList.remove("hidden");
+  renderMetrics();
+}
+renderQuestion();
+</script>
+</body>
+</html>

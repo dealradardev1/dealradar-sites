@@ -1,0 +1,587 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AI Readiness Quiz for Small Business - Find your starting point in 3 minutes (free)</title>
+<script src="cta_config.js"></script>
+<style>
+  :root {
+    --bg: #f7f8f8;
+    --card: #ffffff;
+    --fg: #1d2527;
+    --muted: #5f6f73;
+    --border: #dce3e2;
+    --primary: #17605e;
+    --primary-soft: #e6f2f0;
+    --accent: #6f5424;
+    --accent-soft: #fbf0d6;
+    --radius: 8px;
+  }
+  * { box-sizing: border-box; margin: 0; }
+  body {
+    font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    background: var(--bg);
+    color: var(--fg);
+    font-size: 15px;
+    line-height: 1.65;
+  }
+  main { max-width: 760px; margin: 0 auto; padding: 24px 16px 64px; }
+  h1 { font-size: 26px; line-height: 1.25; letter-spacing: 0; }
+  h2 { font-size: 18px; line-height: 1.35; margin-bottom: 8px; letter-spacing: 0; }
+  h3 { font-size: 15px; letter-spacing: 0; }
+  a { color: inherit; }
+  .sub { color: var(--muted); font-size: 13px; }
+  .card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 20px;
+    margin-top: 16px;
+  }
+  button {
+    font: inherit;
+    cursor: pointer;
+    border-radius: var(--radius);
+    border: 1px solid var(--border);
+    background: var(--card);
+    color: var(--fg);
+    padding: 10px 14px;
+    min-height: 44px;
+    transition: background .15s, border-color .15s;
+  }
+  button:hover { background: #eef3f2; }
+  button.primary { background: var(--primary); border-color: var(--primary); color: #fff; font-weight: 650; }
+  button.primary:hover { filter: brightness(1.08); }
+  .choices { display: flex; flex-direction: column; gap: 8px; margin-top: 12px; }
+  .choices button { text-align: left; width: 100%; }
+  .choices button.selected { border-color: var(--primary); background: var(--primary-soft); }
+  .progress { font-size: 12px; color: var(--muted); margin-bottom: 4px; }
+  .badge {
+    display: inline-block;
+    background: var(--primary-soft);
+    color: var(--primary);
+    border-radius: 999px;
+    padding: 2px 12px;
+    font-size: 13px;
+    font-weight: 650;
+  }
+  details.faq { border-top: 1px solid var(--border); }
+  details.faq:last-of-type { border-bottom: 1px solid var(--border); }
+  details.faq summary {
+    cursor: pointer;
+    padding: 10px 4px;
+    font-weight: 650;
+    font-size: 14px;
+    list-style-position: inside;
+  }
+  details.faq div { padding: 0 8px 12px; font-size: 14px; color: #334044; }
+  .cta-row { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 12px; }
+  .cta-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    text-decoration: none;
+    border-radius: var(--radius);
+    padding: 10px 14px;
+    min-height: 44px;
+    border: 1px solid var(--border);
+    background: var(--card);
+    color: inherit;
+  }
+  .cta-link.primary { background: var(--primary); border-color: var(--primary); color: #fff; font-weight: 650; }
+  .ad-chip {
+    font-size: 10px;
+    line-height: 1;
+    padding: 3px 6px;
+    border-radius: 999px;
+    background: rgba(255,255,255,.28);
+    border: 1px solid currentColor;
+  }
+  .steps { padding-left: 1.4em; font-size: 14px; }
+  .steps li { margin-top: 6px; }
+  .chat { display: flex; flex-direction: column; gap: 10px; margin-top: 12px; }
+  .bubble { max-width: 88%; padding: 10px 14px; border-radius: 14px; font-size: 14px; }
+  .bubble.bot { background: #edf1f1; align-self: flex-start; border-bottom-left-radius: 4px; }
+  .bubble.user { background: var(--primary-soft); align-self: flex-end; border-bottom-right-radius: 4px; }
+  .reco {
+    border-left: 4px solid var(--primary);
+    background: var(--primary-soft);
+    padding: 12px 14px;
+    border-radius: 0 var(--radius) var(--radius) 0;
+    margin-top: 12px;
+    font-size: 14px;
+  }
+  .note {
+    background: var(--accent-soft);
+    color: var(--accent);
+    border-radius: var(--radius);
+    padding: 8px 12px;
+    font-size: 12px;
+    margin-top: 16px;
+  }
+  .kpi-table { width: 100%; border-collapse: collapse; font-size: 13px; margin-top: 8px; }
+  .kpi-table th, .kpi-table td { border-bottom: 1px solid var(--border); padding: 6px 8px; text-align: left; }
+  .kpi-table td.num { text-align: right; font-variant-numeric: tabular-nums; }
+  .toolbar { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+  .toolbar button { font-size: 12px; padding: 6px 10px; min-height: 36px; }
+  .hidden { display: none !important; }
+  footer { margin-top: 32px; text-align: center; font-size: 11px; color: var(--muted); }
+  @media (max-width: 520px) {
+    main { padding-inline: 12px; }
+    h1 { font-size: 23px; }
+    .card { padding: 16px; }
+    .cta-link, .cta-row button { width: 100%; justify-content: center; }
+  }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>AI Readiness Quiz for Small Business - Find your starting point in 3 minutes (free)</h1>
+    <p class="sub">Answer four quick questions and get a practical next step for using AI in your business.</p>
+  </header>
+
+  <section id="quiz" class="card">
+    <p class="progress" id="quiz-progress"></p>
+    <h2 id="quiz-question"></h2>
+    <div class="choices" id="quiz-choices"></div>
+  </section>
+
+  <section id="result" class="hidden">
+    <div class="card">
+      <span class="badge" id="result-type-label"></span>
+      <h2 style="margin-top:8px" id="result-title"></h2>
+      <p id="result-body" style="font-size:14px"></p>
+    </div>
+
+    <div id="follow-panel">
+      <div class="card">
+        <h2>Next steps</h2>
+        <ol class="steps" id="next-steps"></ol>
+      </div>
+
+      <div class="card">
+        <h2>Frequently asked questions</h2>
+        <div id="faq-list"></div>
+      </div>
+
+      <div class="card">
+        <h2>Quick guidance</h2>
+        <p class="sub">Pick the concern that feels closest to your situation. This is a simple recommendation flow, not an AI chat.</p>
+        <div class="chat" id="chat-area"></div>
+        <div class="choices" id="chat-choices"></div>
+        <div id="chat-reco"></div>
+      </div>
+
+      <div class="card">
+        <h2>Recommended actions</h2>
+        <div class="cta-row" id="cta-row"></div>
+        <p class="sub" style="margin-top:8px">Some links are affiliate links. We may earn a commission at no extra cost to you. Our quiz results are not influenced by partners.</p>
+      </div>
+    </div>
+
+    <div class="cta-row" style="margin-top:16px">
+      <button onclick="restart()">Retake the quiz</button>
+    </div>
+  </section>
+
+  <section id="metrics" class="card hidden">
+    <h2>Metrics panel</h2>
+    <p class="sub">Events are stored only in this browser's localStorage. Nothing is sent to an external server.</p>
+    <table class="kpi-table" id="kpi-table"></table>
+    <div class="toolbar">
+      <button onclick="exportEvents()">Copy events as JSON</button>
+      <button onclick="resetEvents()">Reset metrics</button>
+      <button onclick="renderMetrics()">Refresh</button>
+    </div>
+  </section>
+
+  <p class="note">
+    Your answers and personal information are not saved or transmitted. Only display and click events are stored locally in this browser.
+  </p>
+
+  <section class="card" style="font-size:12px;color:var(--muted)">
+    <details>
+      <summary style="cursor:pointer;font-weight:650">Operator information, disclaimer, and privacy</summary>
+      <div style="margin-top:8px;display:flex;flex-direction:column;gap:6px">
+        <p>Operator: DealRadar. Contact details will be provided after publication.</p>
+        <p>Disclaimer: This quiz provides general information only and is not professional business, legal, tax, security, or financial advice. Final decisions are your responsibility.</p>
+        <p>Advertising: Links marked "Ad" are affiliate or advertising links. We may receive compensation when you apply or purchase through those links, but partner relationships do not influence quiz results.</p>
+        <p>Privacy: We do not collect your name, email address, or other personal information. Quiz answers are not transmitted. Display and click events are stored only in this browser through localStorage.</p>
+      </div>
+    </details>
+  </section>
+  <footer>AI Readiness Quiz for Small Business - variant: <span id="variant-label"></span></footer>
+</main>
+
+<script>
+"use strict";
+
+const params = new URLSearchParams(location.search);
+let variant = params.get("variant");
+if (variant !== "followup" && variant !== "control") {
+  variant = localStorage.getItem("dr_poc_variant");
+  if (!variant) {
+    variant = Math.random() < 0.5 ? "followup" : "control";
+    localStorage.setItem("dr_poc_variant", variant);
+  }
+}
+document.getElementById("variant-label").textContent = variant;
+
+const EVENTS_KEY = "dr_poc_events_v1";
+function track(event_name, props) {
+  try {
+    const events = JSON.parse(localStorage.getItem(EVENTS_KEY) || "[]");
+    events.push({ event_name, ts: new Date().toISOString(), page_variant: variant, ...(props || {}) });
+    localStorage.setItem(EVENTS_KEY, JSON.stringify(events));
+  } catch (e) {
+    // Metrics must never interrupt the quiz experience.
+  }
+}
+function eventsAll() {
+  try { return JSON.parse(localStorage.getItem(EVENTS_KEY) || "[]"); } catch (e) { return []; }
+}
+
+const QUESTIONS = [
+  { q: "Which task eats most of your time?", choices: [
+    ["sales", "Sales follow-up and lead handling"],
+    ["backoffice", "Back-office work such as invoices and purchase orders"],
+    ["support", "Customer questions and support replies"],
+    ["research", "Research, summaries, and information gathering"]
+  ] },
+  { q: "Current AI/software usage?", choices: [
+    ["none", "We barely use AI or automation tools"],
+    ["some", "We use a few tools in limited areas"],
+    ["active", "We already use AI or software actively"]
+  ] },
+  { q: "Monthly budget for new tools?", choices: [
+    ["zero", "$0 for now"],
+    ["under50", "Under $50 per month"],
+    ["over50", "Over $50 per month"]
+  ] },
+  { q: "Biggest concern?", choices: [
+    ["cost", "Cost and unclear return on investment"],
+    ["security", "Security, privacy, or data leakage"],
+    ["skill", "Team skills and adoption"],
+    ["time", "No time to evaluate tools"]
+  ] }
+];
+
+const RESULT_TYPES = {
+  quick_win: {
+    label: "Quick-Start Ready",
+    title: "Start with one small workflow and prove the value quickly.",
+    body: "Your answers suggest there is a low-risk opportunity to save time with a simple AI or software workflow. Choose one repeated task, test it for one month, and judge the result using a visible metric."
+  },
+  automation: {
+    label: "Automate-First",
+    title: "Your best starting point is a repeatable back-office workflow.",
+    body: "Your answers point to recurring administrative work where structured automation may create value before broader AI adoption. Invoicing, bookkeeping software, and simple approval flows are good first candidates."
+  },
+  guarded: {
+    label: "Security-First",
+    title: "Set clear rules before expanding AI usage.",
+    body: "You have a real adoption opportunity, but privacy and security concerns need to be handled first. Begin with public-information tasks and a short rule set for what your team must never enter into AI tools."
+  }
+};
+
+function computeResultType(answers) {
+  if (answers[3] === "security") return "guarded";
+  if (answers[0] === "backoffice") return "automation";
+  return "quick_win";
+}
+
+const FOLLOW = {
+  quick_win: {
+    steps: [
+      "Share this result with the person who owns the selected workflow.",
+      "Pick one repeated task that can be tested without touching sensitive customer data.",
+      "Run a one-month trial and compare time saved, response speed, or completion rate."
+    ],
+    faqs: [
+      ["faq_cost", "How much should we spend at first?", "Start with free plans or tools under $50 per month. Increase the budget only after you can see a measurable improvement."],
+      ["faq_skill", "Do we need a technical specialist?", "Not for the first test. Prefer tools with ready-made templates, simple setup, and clear export options."],
+      ["faq_time", "How soon can we tell if it works?", "Most small tests can be judged within one month using basic metrics such as minutes saved or fewer manual steps."]
+    ]
+  },
+  automation: {
+    steps: [
+      "Write down one recurring workflow that consumes time every week.",
+      "Choose the closest category below in the quick guidance section.",
+      "Test a template, invoicing tool, or accounting workflow before adding more tools."
+    ],
+    faqs: [
+      ["faq_which", "Which task should we automate first?", "Choose a task that happens often, follows a predictable pattern, and already has clear inputs and outputs."],
+      ["faq_cost", "What cost range is realistic?", "Many useful back-office tools start with free trials or low monthly plans. The first goal is to verify time savings, not to buy a full stack."],
+      ["faq_fail", "How do we avoid a failed rollout?", "Keep the first rollout reversible. Test one workflow, one owner, and one month before changing team-wide habits."]
+    ]
+  },
+  guarded: {
+    steps: [
+      "Define what information must never be entered into AI tools.",
+      "Choose a public-information task for the first trial, such as research or draft outlines.",
+      "Review privacy settings, data retention, and access controls before using paid tools."
+    ],
+    faqs: [
+      ["faq_leak", "Is data leakage the main risk?", "It can be. The practical first step is to ban personal, customer, financial, and confidential data from unmanaged AI tools."],
+      ["faq_rule", "What should our first rule set include?", "Start with three rules: allowed information, blocked information, and who reviews outputs before use."],
+      ["faq_start", "Can we test anything before rules are final?", "Yes. Use only public information and non-sensitive drafts until your rule set is approved."]
+    ]
+  }
+};
+
+const GUIDED = {
+  start: "Choose the concern that best matches what is slowing you down.",
+  choices: [
+    {
+      id: "c_effect",
+      label: "I am not sure the benefit is real",
+      reco: { id: "r_trial", text: "Try one workflow for one month with a strict budget cap. Judge only concrete results such as time saved, faster replies, or fewer manual edits." }
+    },
+    {
+      id: "c_choose",
+      label: "I do not know which task to choose",
+      reco: { id: "r_audit", text: "List the tasks your team repeats every week. Start with the one that has clear inputs, clear outputs, and the least sensitive data." }
+    },
+    {
+      id: "c_security",
+      label: "Security and rules are unclear",
+      reco: { id: "r_check", text: "Create a short AI use policy before expanding. Include blocked data types, approved tools, and a review owner." }
+    },
+    {
+      id: "c_budget",
+      label: "We cannot add budget yet",
+      reco: { id: "r_free", text: "Use free tiers, built-in features in your current software, or spreadsheet templates. Upgrade only after a measurable gain appears." }
+    }
+  ]
+};
+
+const RESULT_REASONS = {
+  quick_win: "Reason: Your answers indicate a practical task where a small, low-cost trial can show value quickly.",
+  automation: "Reason: Your answers highlight repeated back-office work, so structured automation is likely to be the fastest route.",
+  guarded: "Reason: Your answers show that security or privacy confidence must come before broader adoption."
+};
+
+function ctasForType(type) {
+  const cfg = window.CTA_CONFIG || { common: [], byType: {} };
+  const list = [...((cfg.byType && cfg.byType[type]) || []), ...(cfg.common || [])];
+  return list.filter((c) => c && (c.url || c.url === "#retry"));
+}
+
+let answers = [];
+let qIndex = 0;
+
+function renderQuestion() {
+  const item = QUESTIONS[qIndex];
+  document.getElementById("quiz-progress").textContent = `Question ${qIndex + 1} of ${QUESTIONS.length}`;
+  document.getElementById("quiz-question").textContent = item.q;
+  const box = document.getElementById("quiz-choices");
+  box.innerHTML = "";
+  for (const [id, label] of item.choices) {
+    const b = document.createElement("button");
+    b.textContent = label;
+    b.onclick = () => {
+      answers[qIndex] = id;
+      qIndex += 1;
+      qIndex < QUESTIONS.length ? renderQuestion() : showResult();
+    };
+    box.appendChild(b);
+  }
+}
+
+function showResult() {
+  const type = computeResultType(answers);
+  const rt = RESULT_TYPES[type];
+  document.getElementById("quiz").classList.add("hidden");
+  document.getElementById("result").classList.remove("hidden");
+  document.getElementById("result-type-label").textContent = rt.label;
+  document.getElementById("result-title").textContent = rt.title;
+  document.getElementById("result-body").textContent = `${rt.body} ${RESULT_REASONS[type] || ""}`;
+
+  track("diagnosis_result_view", { result_type: type });
+
+  const panel = document.getElementById("follow-panel");
+  if (variant !== "followup") {
+    panel.classList.add("hidden");
+    renderCtasInto(document.getElementById("result").querySelector(".card"), type);
+    return;
+  }
+
+  panel.classList.remove("hidden");
+  const steps = document.getElementById("next-steps");
+  steps.innerHTML = "";
+  for (const s of FOLLOW[type].steps) {
+    const li = document.createElement("li");
+    li.textContent = s;
+    steps.appendChild(li);
+  }
+
+  const faqBox = document.getElementById("faq-list");
+  faqBox.innerHTML = "";
+  for (const [faqId, q, a] of FOLLOW[type].faqs) {
+    const d = document.createElement("details");
+    d.className = "faq";
+    const s = document.createElement("summary");
+    s.textContent = q;
+    const body = document.createElement("div");
+    body.textContent = a;
+    d.appendChild(s);
+    d.appendChild(body);
+    d.addEventListener("toggle", () => {
+      if (d.open) track("faq_item_click", { faq_id: faqId, result_type: type });
+    });
+    faqBox.appendChild(d);
+  }
+
+  renderGuided(type);
+  renderCtas(type);
+}
+
+function renderGuided(type) {
+  track("guided_question_start", { result_type: type });
+  const chat = document.getElementById("chat-area");
+  chat.innerHTML = "";
+  addBubble(chat, "bot", GUIDED.start);
+  const box = document.getElementById("chat-choices");
+  box.innerHTML = "";
+  document.getElementById("chat-reco").innerHTML = "";
+  for (const choice of GUIDED.choices) {
+    const b = document.createElement("button");
+    b.textContent = choice.label;
+    b.onclick = () => {
+      track("guided_question_answer_click", { choice_id: choice.id, result_type: type });
+      for (const other of box.querySelectorAll("button")) other.classList.remove("selected");
+      b.classList.add("selected");
+      addBubble(chat, "user", choice.label, true);
+      const recoBox = document.getElementById("chat-reco");
+      recoBox.innerHTML = "";
+      const reco = document.createElement("p");
+      reco.className = "reco";
+      reco.textContent = choice.reco.text;
+      recoBox.appendChild(reco);
+      track("guided_question_complete", { recommendation_id: choice.reco.id });
+    };
+    box.appendChild(b);
+  }
+}
+
+function addBubble(chat, who, text, replaceUser) {
+  if (replaceUser) {
+    const previous = chat.querySelectorAll(".bubble.user");
+    for (const p of previous) p.remove();
+  }
+  const el = document.createElement("div");
+  el.className = `bubble ${who}`;
+  el.textContent = text;
+  chat.appendChild(el);
+}
+
+function renderCtas(type) {
+  renderCtasInto(document.getElementById("cta-row"), type);
+}
+function renderCtasInto(container, type) {
+  let row = container;
+  if (!row.classList.contains("cta-row")) {
+    row = document.createElement("div");
+    row.className = "cta-row";
+    container.appendChild(row);
+  }
+  row.innerHTML = "";
+  const ctas = ctasForType(type);
+  if (ctas.length === 0) {
+    const p = document.createElement("p");
+    p.className = "sub";
+    p.textContent = "Recommended resources are being prepared.";
+    row.appendChild(p);
+    return;
+  }
+  for (const cta of ctas) {
+    if (cta.url === "#retry") {
+      const b = document.createElement("button");
+      b.textContent = cta.label;
+      b.onclick = () => {
+        track("next_action_cta_click", { cta_id: cta.id, result_type: type });
+        restart();
+      };
+      row.appendChild(b);
+      continue;
+    }
+    const a = document.createElement("a");
+    a.href = cta.url;
+    a.target = "_blank";
+    a.rel = cta.pr ? "noopener sponsored" : "noopener";
+    a.className = `cta-link${cta.primary ? " primary" : ""}`;
+    a.textContent = cta.label;
+    if (cta.pr) {
+      const chip = document.createElement("span");
+      chip.textContent = "Ad";
+      chip.className = "ad-chip";
+      a.appendChild(chip);
+    }
+    a.addEventListener("click", () => {
+      track("next_action_cta_click", { cta_id: cta.id, result_type: type });
+      if (cta.pr) track("paid_consultation_cta_click", { cta_id: cta.id, result_type: type });
+    });
+    row.appendChild(a);
+  }
+}
+
+function restart() {
+  answers = [];
+  qIndex = 0;
+  document.getElementById("result").classList.add("hidden");
+  document.getElementById("quiz").classList.remove("hidden");
+  renderQuestion();
+}
+
+window.addEventListener("pagehide", () => {
+  if (!document.getElementById("result").classList.contains("hidden")) {
+    track("result_page_exit", {});
+  }
+});
+
+function countBy(events, name, extra) {
+  return events.filter((e) => e.event_name === name && (!extra || extra(e))).length;
+}
+function pct(n, d) {
+  return d ? `${((n / d) * 100).toFixed(1)}%` : "-";
+}
+function renderMetrics() {
+  const table = document.getElementById("kpi-table");
+  const rows = [["KPI", "followup", "control"]];
+  const byVariant = (v) => eventsAll().filter((e) => e.page_variant === v);
+  const kpiRow = (label, fn) => [label, fn(byVariant("followup")), fn(byVariant("control"))];
+  const views = (ev) => countBy(ev, "diagnosis_result_view");
+  rows.push(kpiRow("Result views", (ev) => String(views(ev))));
+  rows.push(kpiRow("Next action CTA click rate", (ev) => pct(countBy(ev, "next_action_cta_click"), views(ev))));
+  rows.push(kpiRow("Paid CTA rate", (ev) => pct(countBy(ev, "paid_consultation_cta_click"), views(ev))));
+  rows.push(kpiRow("FAQ click rate", (ev) => pct(countBy(ev, "faq_item_click"), views(ev))));
+  rows.push(kpiRow("Guided start rate", (ev) => pct(countBy(ev, "guided_question_start"), views(ev))));
+  rows.push(kpiRow("Guided complete rate", (ev) => pct(countBy(ev, "guided_question_complete"), countBy(ev, "guided_question_start"))));
+  table.innerHTML = rows
+    .map((r, i) => `<tr>${r.map((c) => (i === 0 ? `<th>${c}</th>` : `<td class="${/[%\d-]/.test(c[0]) ? "num" : ""}">${c}</td>`)).join("")}</tr>`)
+    .join("");
+}
+function exportEvents() {
+  const data = JSON.stringify(eventsAll(), null, 2);
+  navigator.clipboard?.writeText(data).then(
+    () => alert(`Copied ${eventsAll().length} events to the clipboard.`),
+    () => prompt("Copy was blocked. Copy the events manually:", data)
+  );
+}
+function resetEvents() {
+  if (confirm("Delete all metrics events stored in this browser?")) {
+    localStorage.removeItem(EVENTS_KEY);
+    renderMetrics();
+  }
+}
+
+if (params.get("debug") === "1") {
+  document.getElementById("metrics").classList.remove("hidden");
+  renderMetrics();
+}
+renderQuestion();
+</script>
+</body>
+</html>

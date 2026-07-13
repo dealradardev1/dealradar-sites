@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>小さな会社のAI・IT便利帳</title>
+  <meta name="description" content="従業員10名以下の会社のための、AI・ITツールの選び方と使い方。">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <main class="wrap">
+    <header class="site-header">
+      <p class="badge">従業員10名以下の会社向け</p>
+      <h1 class="site-title">小さな会社のAI・IT便利帳</h1>
+      <p class="lead">AIやITツールを、無理なく、過度に期待しすぎず、日々の仕事に使うための実務メディアです。</p>
+    </header>
+
+    <section class="card">
+      <h2>このサイトについて</h2>
+      <p>小さな会社では、専任のIT担当者を置けないまま、会計、顧客対応、文書作成、セキュリティを少人数で回すことがよくあります。このサイトでは、導入前に確認すべきこと、無料で始められること、外部サービスを使うときの注意点を、実務に寄せて整理します。</p>
+      <p class="muted">記事内のリンクには広告を含む場合があります。判断に必要な条件を先に示し、特定サービスを過度にすすめる書き方は避けます。</p>
+    </section>
+
+    <section class="article-list" aria-label="記事一覧">
+      <article class="card article-card">
+        <a href="articles/01.html">
+          <p class="meta">AI活用 / KW: 中小企業 AI 何から</p>
+          <h2>従業員5人の会社がAIで最初に自動化すべき業務3つ</h2>
+          <p>少人数の会社でAIを試すなら、創造的な判断よりも、繰り返し発生する下書き・整理・一次回答から始めるのが現実的です。</p>
+        </a>
+      </article>
+
+      <article class="card article-card">
+        <a href="articles/02.html">
+          <p class="meta">会計・バックオフィス / KW: 会計ソフト Excel いつから</p>
+          <h2>会計ソフトはいつ導入すべきか？Excel卒業の判断基準5つ</h2>
+          <p>Excel管理を続けるか、会計ソフトへ移るか。件数、確認負荷、税理士連携、請求業務の観点で判断します。</p>
+        </a>
+      </article>
+
+      <article class="card article-card">
+        <a href="articles/03.html">
+          <p class="meta">セキュリティ / KW: 中小企業 セキュリティ 無料</p>
+          <h2>無料でできる会社のセキュリティ対策チェックリスト10項目</h2>
+          <p>大きな投資の前に、パスワード、端末、共有設定、バックアップなど、今日確認できる基本項目を点検します。</p>
+        </a>
+      </article>
+    </section>
+
+    <footer>
+      <p>運営者: 小さな会社のAI・IT便利帳 編集部</p>
+      <p>免責: 本サイトは一般的な情報提供を目的としており、個別の法務・税務・会計・セキュリティ助言ではありません。制度や料金は変更される場合があるため、一次情報を確認してください。</p>
+      <p>広告について: 「PR」表記のリンクは広告リンクです。掲載内容の判断基準と広告の有無は分けて扱います。</p>
+    </footer>
+  </main>
+  <script>
+  "use strict";
+  (function () {
+    try {
+      var key = "ai_media_events_v1";
+      var events = JSON.parse(localStorage.getItem(key) || "[]");
+      events.push({ event_name: "page_view", path: location.pathname, ts: new Date().toISOString() });
+      localStorage.setItem(key, JSON.stringify(events));
+    } catch (e) {}
+  }());
+  </script>
+</body>
+</html>

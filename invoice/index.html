@@ -1,0 +1,472 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>インボイス・電子帳簿保存法 対応度診断 — 3分で自社の未対応箇所がわかる（無料）</title>
+<script src="cta_config.js"></script>
+<style>
+  /* Issue #5 PoC: 単一ファイル・外部依存なし・外部送信なし。
+     計測はlocalStorageの行動イベントのみ（個人情報・自由入力は保存しない）。 */
+  :root {
+    --bg: #fafafa; --card: #ffffff; --fg: #1c1c1c; --muted: #6b6b6b;
+    --border: #e4e4e4; --primary: #17605e; --primary-soft: #e7f2f1;
+    --hold: #8a6d1f; --hold-soft: #faf3dd; --radius: 12px;
+  }
+  * { box-sizing: border-box; margin: 0; }
+  body {
+    font-family: "Hiragino Kaku Gothic ProN", "Noto Sans JP", "Yu Gothic UI", Meiryo, sans-serif;
+    background: var(--bg); color: var(--fg); font-size: 15px; line-height: 1.8;
+    font-feature-settings: "palt";
+  }
+  main { max-width: 720px; margin: 0 auto; padding: 24px 16px 64px; }
+  h1 { font-size: 22px; letter-spacing: .01em; }
+  h2 { font-size: 17px; margin-bottom: 8px; }
+  h3 { font-size: 15px; }
+  .sub { color: var(--muted); font-size: 13px; }
+  .card {
+    background: var(--card); border: 1px solid var(--border); border-radius: var(--radius);
+    padding: 20px; margin-top: 16px;
+  }
+  button {
+    font: inherit; cursor: pointer; border-radius: 10px; border: 1px solid var(--border);
+    background: var(--card); padding: 10px 14px; transition: background .15s;
+  }
+  button:hover { background: #f0f0f0; }
+  button.primary { background: var(--primary); border-color: var(--primary); color: #fff; font-weight: 600; }
+  button.primary:hover { filter: brightness(1.1); }
+  .choices { display: flex; flex-direction: column; gap: 8px; margin-top: 12px; }
+  .choices button { text-align: left; }
+  .choices button.selected { border-color: var(--primary); background: var(--primary-soft); }
+  .progress { font-size: 12px; color: var(--muted); margin-bottom: 4px; }
+  .badge {
+    display: inline-block; background: var(--primary-soft); color: var(--primary);
+    border-radius: 999px; padding: 2px 12px; font-size: 13px; font-weight: 600;
+  }
+  details.faq { border-top: 1px solid var(--border); }
+  details.faq:last-of-type { border-bottom: 1px solid var(--border); }
+  details.faq summary { cursor: pointer; padding: 10px 4px; font-weight: 600; font-size: 14px; list-style-position: inside; }
+  details.faq div { padding: 0 8px 12px; font-size: 14px; color: #333; }
+  .cta-row { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 12px; }
+  .steps { padding-left: 1.4em; font-size: 14px; }
+  .steps li { margin-top: 6px; }
+  .chat { display: flex; flex-direction: column; gap: 10px; margin-top: 12px; }
+  .bubble { max-width: 88%; padding: 10px 14px; border-radius: 14px; font-size: 14px; }
+  .bubble.bot { background: #f1f1f1; align-self: flex-start; border-bottom-left-radius: 4px; }
+  .bubble.user { background: var(--primary-soft); align-self: flex-end; border-bottom-right-radius: 4px; }
+  .reco { border-left: 4px solid var(--primary); background: var(--primary-soft); padding: 12px 14px; border-radius: 0 10px 10px 0; margin-top: 12px; font-size: 14px; }
+  .note { background: var(--hold-soft); color: var(--hold); border-radius: 10px; padding: 8px 12px; font-size: 12px; margin-top: 16px; }
+  .kpi-table { width: 100%; border-collapse: collapse; font-size: 13px; margin-top: 8px; }
+  .kpi-table th, .kpi-table td { border-bottom: 1px solid var(--border); padding: 6px 8px; text-align: left; }
+  .kpi-table td.num { text-align: right; font-variant-numeric: tabular-nums; }
+  .toolbar { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+  .toolbar button { font-size: 12px; padding: 6px 10px; }
+  .hidden { display: none !important; }
+  footer { margin-top: 32px; text-align: center; font-size: 11px; color: var(--muted); }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>インボイス・電子帳簿保存法 対応度診断</h1>
+    <p class="sub">5問・3分で自社の未対応箇所がわかります（無料・登録不要）。本診断は一般的な情報提供であり、税務助言ではありません。</p>
+  </header>
+
+  <!-- ================= 診断画面 ================= -->
+  <section id="quiz" class="card">
+    <p class="progress" id="quiz-progress"></p>
+    <h2 id="quiz-question"></h2>
+    <div class="choices" id="quiz-choices"></div>
+  </section>
+
+  <!-- ================= 結果画面 ================= -->
+  <section id="result" class="hidden">
+    <div class="card">
+      <span class="badge" id="result-type-label"></span>
+      <h2 style="margin-top:8px" id="result-title"></h2>
+      <p id="result-body" style="font-size:14px"></p>
+    </div>
+
+    <!-- フォロー導線パネル（variant=followup のみ表示） -->
+    <div id="follow-panel">
+      <div class="card">
+        <h2>次にやること</h2>
+        <ol class="steps" id="next-steps"></ol>
+      </div>
+
+      <div class="card">
+        <h2>よくある質問</h2>
+        <div id="faq-list"></div>
+      </div>
+
+      <div class="card">
+        <h2>対応状況ナビ</h2>
+        <p class="sub">あてはまるものを選ぶだけで、一般的な進め方を表示します（AIチャットではありません）</p>
+        <div class="chat" id="chat-area"></div>
+        <div class="choices" id="chat-choices"></div>
+        <div id="chat-reco"></div>
+      </div>
+
+      <div class="card">
+        <h2>次のアクション</h2>
+        <div class="cta-row" id="cta-row"></div>
+        <p class="sub" style="margin-top:8px">※「PR」表記のリンクはアフィリエイト広告です。紹介の有無が診断結果に影響することはありません。</p>
+      </div>
+    </div>
+
+    <div class="cta-row" style="margin-top:16px">
+      <button onclick="restart()">診断をやり直す</button>
+    </div>
+  </section>
+
+  <!-- ================= 計測パネル（運用者用・?debug=1 で表示） ================= -->
+  <section id="metrics" class="card hidden">
+    <h2>計測パネル（運用者用）</h2>
+    <p class="sub">イベントはこのブラウザのlocalStorageのみに保存。外部送信はありません。</p>
+    <table class="kpi-table" id="kpi-table"></table>
+    <div class="toolbar">
+      <button onclick="exportEvents()">イベントJSONをコピー</button>
+      <button onclick="resetEvents()">計測をリセット</button>
+      <button onclick="renderMetrics()">再集計</button>
+    </div>
+  </section>
+
+  <p class="note">
+    本診断は一般的な情報提供であり、税務助言ではありません。個別の判断は税理士または税務署へご相談ください。
+    最新の制度要件は必ず一次情報でご確認ください:
+    <a href="https://www.nta.go.jp/taxes/shiraberu/zeimokubetsu/shohi/keigenzeiritsu/invoice.htm" target="_blank" rel="noopener">国税庁 インボイス制度</a> /
+    <a href="https://www.nta.go.jp/law/joho-zeikaishaku/sonota/jirei/" target="_blank" rel="noopener">国税庁 電子帳簿保存法</a>。
+    入力内容・個人情報は保存も送信もされません（行動イベントのみブラウザ内記録）。
+  </p>
+
+  <section class="card" style="font-size:12px;color:var(--muted)">
+    <details>
+      <summary style="cursor:pointer;font-weight:600">運営者情報・免責事項・プライバシー</summary>
+      <div style="margin-top:8px;display:flex;flex-direction:column;gap:6px">
+        <p>運営: DealRadar（個人運営）。お問い合わせは公開後に記載するフォームよりお願いします。</p>
+        <p>免責: 本診断は一般的な情報提供であり、個別の経営・法務・税務アドバイスではありません。判定はご回答に基づく簡易的なものです。導入判断はご自身の責任で行ってください。</p>
+        <p>広告: 「PR」表記のリンクはアフィリエイトプログラムによる広告です。当サイトはリンク経由の申込により報酬を受け取ることがありますが、診断結果はその影響を受けません。</p>
+        <p>プライバシー: 氏名・メールアドレス等の個人情報は収集しません。診断の回答内容は送信されず、行動イベント（表示・クリック）のみお使いのブラウザ内（localStorage）に保存されます。</p>
+      </div>
+    </details>
+  </section>
+  <footer>DealRadar インボイス・電帳法対応度診断 — variant: <span id="variant-label"></span></footer>
+</main>
+
+<script>
+"use strict";
+/* ========== バリアント（A/B）==========
+   followup: フォロー導線あり / control: 結果のみ（ベースライン計測用）
+   URLパラメータ ?variant= で固定可。指定なしは50/50でランダム割当し、localStorageに固定。 */
+const params = new URLSearchParams(location.search);
+let variant = params.get("variant");
+if (variant !== "followup" && variant !== "control") {
+  variant = localStorage.getItem("dr_poc_variant");
+  if (!variant) {
+    variant = Math.random() < 0.5 ? "followup" : "control";
+    localStorage.setItem("dr_poc_variant", variant);
+  }
+}
+document.getElementById("variant-label").textContent = variant;
+
+/* ========== 計測（localStorageのみ・個人情報なし） ========== */
+const EVENTS_KEY = "dr_poc_events_v1";
+function track(event_name, props) {
+  try {
+    const events = JSON.parse(localStorage.getItem(EVENTS_KEY) || "[]");
+    events.push({ event_name, ts: new Date().toISOString(), page_variant: variant, ...(props || {}) });
+    localStorage.setItem(EVENTS_KEY, JSON.stringify(events));
+  } catch (e) { /* 計測失敗でUIを壊さない */ }
+}
+function eventsAll() {
+  try { return JSON.parse(localStorage.getItem(EVENTS_KEY) || "[]"); } catch (e) { return []; }
+}
+
+/* ========== 診断コンテンツ ========== */
+const QUESTIONS = [
+  { q: "あなたの事業者区分は？", choices: [
+    ["taxable", "課税事業者（インボイス登録済み）"], ["taxable_noreg", "課税事業者（インボイス未登録）"],
+    ["exempt", "免税事業者"], ["unknown", "分からない"] ] },
+  { q: "発行する請求書に「登録番号・税率ごとの金額・消費税額」を記載していますか？", choices: [
+    ["ok", "すべて記載している"], ["partial", "一部だけ／自信がない"],
+    ["no", "記載していない"], ["na", "請求書を発行しない"] ] },
+  { q: "受け取った請求書・領収書はどう保存していますか？", choices: [
+    ["digital", "データで整理して保存"], ["paper", "紙でファイリング"],
+    ["mixed", "紙とデータが混在"], ["adhoc", "決まったルールがない"] ] },
+  { q: "メール添付のPDF請求書など「電子取引データ」の保存ルールはありますか？", choices: [
+    ["rule", "ルールがあり運用している"], ["norule", "ルールはない（都度対応）"],
+    ["print", "印刷して紙で保存している"], ["unknown2", "電子取引データが何か分からない"] ] },
+  { q: "経理はどんな道具で行っていますか？", choices: [
+    ["soft", "会計ソフト・クラウド会計"], ["excel", "Excel・スプレッドシート"],
+    ["paper2", "手書き・ノート"], ["outsource", "すべて税理士へ丸投げ"] ] },
+];
+
+const RESULT_TYPES = {
+  ready:   { label: "対応済み・効率化余地型", title: "基本対応はできています。次は「手間の削減」です",
+    body: "インボイス・電帳法の基本要件はおおむね押さえられています。ここからは、請求書発行や保存作業にかかる時間をどれだけ減らせるかが論点です。" },
+  partial: { label: "一部未対応型", title: "いくつか未対応の箇所があります",
+    body: "運用の一部に、制度要件を満たしていない可能性のある箇所があります。下の「未対応の可能性がある箇所」を確認し、優先順に対処しましょう。" },
+  risk:    { label: "未対応リスク型", title: "早めの対応をおすすめします",
+    body: "現在の運用のままでは、電子取引データの保存要件やインボイスの記載要件を満たせていない可能性があります。まず何が義務なのかの把握から始めましょう。" },
+};
+
+function computeResultType(answers) {
+  let gaps = 0;
+  if (answers[0] === "taxable_noreg" || answers[0] === "unknown") gaps++;
+  if (answers[1] === "partial" || answers[1] === "no") gaps++;
+  if (answers[2] === "adhoc") gaps++;
+  if (answers[3] === "norule" || answers[3] === "print" || answers[3] === "unknown2") gaps++;
+  if (answers[4] === "paper2") gaps++;
+  if (gaps === 0) return "ready";
+  return gaps >= 3 ? "risk" : "partial";
+}
+
+/* result_type別のフォロー導線コンテンツ */
+const FOLLOW = {
+  ready: {
+    steps: ["請求書の発行・保存にかかっている時間を月単位でざっくり計測する",
+            "下の「対応状況ナビ」で効率化したい作業を選ぶ",
+            "会計ソフトの自動化機能（明細取込・自動仕訳）でどこまで減るか確認する"],
+    faqs: [
+      ["faq_keep", "対応済みでも見直すべき点は？", "保存したデータを「日付・金額・取引先」で検索できる状態か、が実務上のチェックポイントです。国税庁の一次情報も定期的にご確認ください。"],
+      ["faq_cost2", "効率化にいくらかけるべき？", "月の経理時間×時給換算が投資上限の目安です。多くのクラウド会計は月数千円から試せます。"],
+      ["faq_zeirishi", "税理士に任せていれば安心？", "保存義務は事業者側にも及ぶ範囲があります。分担（どちらが何を保存するか）を一度確認しておくのがおすすめです。"] ],
+  },
+  partial: {
+    steps: ["下の「未対応の可能性がある箇所」を確認する",
+            "国税庁の一次情報（結果ページ下部リンク）で義務の範囲を確認する",
+            "紙とデータが混在している保存を、どちらかに寄せる方針を決める"],
+    faqs: [
+      ["faq_what", "何から手を付けるべき？", "①電子取引データの保存ルール → ②請求書の記載要件 → ③保存方法の統一、の順が一般的に対処しやすい順序です。"],
+      ["faq_soft", "会計ソフトを入れれば解決しますか？", "多くの要件はソフトの機能で満たしやすくなりますが、「運用ルールを決めること」自体は必要です。ソフトは手段です。"],
+      ["faq_penalty", "未対応だとどうなる？", "取引先が仕入税額控除を受けられない、保存要件違反を問われる等の可能性があります。個別の影響は税理士または税務署にご確認ください。"] ],
+  },
+  risk: {
+    steps: ["「電子取引データの電子保存」が原則義務であることをまず把握する",
+            "直近1か月の請求書・領収書がどこに散らばっているか棚卸しする",
+            "会計ソフト導入か税理士への分担相談か、対応の路線を決める"],
+    faqs: [
+      ["faq_first", "最初の一歩は？", "メール添付で受け取ったPDF請求書を1つのフォルダに集め、「日付_取引先_金額」の名前で保存する——ここからで大丈夫です。"],
+      ["faq_now", "今からでも間に合いますか？", "対応は早いほど選択肢が多く済みます。まず現状把握と保存ルールの整備から始めましょう。"],
+      ["faq_help", "誰に相談すべき？", "顧問税理士がいればまず税理士へ。いない場合は税務署の相談窓口や、会計ソフト各社の導入ガイドが入口になります。"] ],
+  },
+};
+
+/* 選択式チャット風UI（LLMなし・自由入力なし） */
+const GUIDED = {
+  start: "いまの状況に近いものを選んでください。",
+  choices: [
+    { id: "c_denshi", label: "電子取引データの保存が分からない",
+      reco: { id: "r_denshi", text: "→ メール添付や Web からダウンロードした請求書・領収書は、原則データのまま保存が必要です。まず1つのフォルダに集めて「日付_取引先_金額」で保存し、検索できる状態を作りましょう。詳細な要件は国税庁ページ（下部リンク）で確認してください。" } },
+    { id: "c_hakko", label: "自分が発行する請求書が要件を満たすか不安",
+      reco: { id: "r_hakko", text: "→ 適格請求書には「登録番号・税率ごとの対価・税率ごとの消費税額」等の記載が必要です。今使っている請求書と国税庁の記載例を並べて1項目ずつ照合するのが確実です。会計ソフトのテンプレを使うと漏れを防ぎやすくなります。" } },
+    { id: "c_kami", label: "紙とデータがぐちゃぐちゃになっている",
+      reco: { id: "r_kami", text: "→ 「紙で受け取ったもの」と「データで受け取ったもの」で保存ルールが異なります。まず受け取り方別に2つの置き場を分けることから始めると整理が進みます。スキャナ保存へ寄せるかは、その後の判断で大丈夫です。" } },
+    { id: "c_marunage", label: "税理士に任せているが自社側の義務が不安",
+      reco: { id: "r_marunage", text: "→ 電子取引データの保存など、事業者側に残る義務があります。次回の打ち合わせで「どの書類をどちらが・どの形式で保存しているか」の分担表を作ることをおすすめします。" } },
+  ],
+};
+
+// 判定の透明性: 結果ページに「なぜこの判定か」を明示する
+const RESULT_REASONS = {
+  ready: "判定理由: 5つの設問すべてで要件に沿った運用の回答が選ばれたため、基本対応済みと判定しました。",
+  partial: "判定理由: 記載要件・保存方法のいずれかで、要件を満たさない可能性のある回答があったためです。",
+  risk: "判定理由: 3つ以上の設問で未対応の可能性がある回答が選ばれたためです。",
+};
+
+function ctasForType(type) {
+  const cfg = window.CTA_CONFIG || { common: [], byType: {} };
+  const list = [...((cfg.byType && cfg.byType[type]) || []), ...(cfg.common || [])];
+  return list.filter((c) => c && c.url); // URL未設定のCTAは表示しない
+}
+
+/* ========== 診断フロー ========== */
+let answers = [];
+let qIndex = 0;
+
+function renderQuestion() {
+  const item = QUESTIONS[qIndex];
+  document.getElementById("quiz-progress").textContent = `質問 ${qIndex + 1} / ${QUESTIONS.length}`;
+  document.getElementById("quiz-question").textContent = item.q;
+  const box = document.getElementById("quiz-choices");
+  box.innerHTML = "";
+  for (const [id, label] of item.choices) {
+    const b = document.createElement("button");
+    b.textContent = label;
+    b.onclick = () => { answers[qIndex] = id; qIndex += 1;
+      qIndex < QUESTIONS.length ? renderQuestion() : showResult(); };
+    box.appendChild(b);
+  }
+}
+
+function showResult() {
+  const type = computeResultType(answers);
+  const rt = RESULT_TYPES[type];
+  document.getElementById("quiz").classList.add("hidden");
+  document.getElementById("result").classList.remove("hidden");
+  document.getElementById("result-type-label").textContent = rt.label;
+  document.getElementById("result-title").textContent = rt.title;
+  document.getElementById("result-body").textContent = rt.body + " " + (RESULT_REASONS[type] || "");
+
+  track("diagnosis_result_view", { result_type: type });
+
+  const panel = document.getElementById("follow-panel");
+  if (variant !== "followup") { panel.classList.add("hidden"); renderCtasInto(document.getElementById("result").querySelector(".card"), type); return; }
+
+  /* 次にやること */
+  const steps = document.getElementById("next-steps");
+  steps.innerHTML = "";
+  for (const s of FOLLOW[type].steps) { const li = document.createElement("li"); li.textContent = s; steps.appendChild(li); }
+
+  /* FAQ */
+  const faqBox = document.getElementById("faq-list");
+  faqBox.innerHTML = "";
+  for (const [faqId, q, a] of FOLLOW[type].faqs) {
+    const d = document.createElement("details"); d.className = "faq";
+    const s = document.createElement("summary"); s.textContent = q;
+    const body = document.createElement("div"); body.textContent = a;
+    d.appendChild(s); d.appendChild(body);
+    d.addEventListener("toggle", () => { if (d.open) track("faq_item_click", { faq_id: faqId, result_type: type }); });
+    faqBox.appendChild(d);
+  }
+
+  /* 選択式チャット風UI */
+  renderGuided(type);
+
+  /* CTA */
+  renderCtas(type);
+}
+
+function renderGuided(type) {
+  track("guided_question_start", { result_type: type });
+  const chat = document.getElementById("chat-area");
+  chat.innerHTML = "";
+  addBubble(chat, "bot", GUIDED.start);
+  const box = document.getElementById("chat-choices");
+  box.innerHTML = "";
+  document.getElementById("chat-reco").innerHTML = "";
+  for (const choice of GUIDED.choices) {
+    const b = document.createElement("button");
+    b.textContent = choice.label;
+    b.onclick = () => {
+      track("guided_question_answer_click", { choice_id: choice.id, result_type: type });
+      for (const other of box.querySelectorAll("button")) other.classList.remove("selected");
+      b.classList.add("selected");
+      addBubble(chat, "user", choice.label, true);
+      const recoBox = document.getElementById("chat-reco");
+      recoBox.innerHTML = "";
+      const reco = document.createElement("p"); reco.className = "reco"; reco.textContent = choice.reco.text;
+      recoBox.appendChild(reco);
+      track("guided_question_complete", { recommendation_id: choice.reco.id });
+    };
+    box.appendChild(b);
+  }
+}
+
+function addBubble(chat, who, text, replaceUser) {
+  if (replaceUser) { const prev = chat.querySelectorAll(".bubble.user"); for (const p of prev) p.remove(); }
+  const el = document.createElement("div"); el.className = `bubble ${who}`; el.textContent = text;
+  chat.appendChild(el);
+}
+
+function renderCtas(type) { renderCtasInto(document.getElementById("cta-row"), type); }
+function renderCtasInto(container, type) {
+  let row = container;
+  if (!row.classList.contains("cta-row")) {
+    row = document.createElement("div"); row.className = "cta-row"; container.appendChild(row);
+  }
+  row.innerHTML = "";
+  const ctas = ctasForType(type);
+  if (ctas.length === 0) {
+    const p = document.createElement("p"); p.className = "sub";
+    p.textContent = "おすすめ情報は準備中です。";
+    row.appendChild(p);
+    return;
+  }
+  for (const cta of ctas) {
+    if (cta.url === "#retry") {
+      const b = document.createElement("button");
+      b.textContent = cta.label;
+      b.onclick = () => { track("next_action_cta_click", { cta_id: cta.id, result_type: type }); restart(); };
+      row.appendChild(b);
+      continue;
+    }
+    const a = document.createElement("a");
+    a.href = cta.url; a.target = "_blank"; a.rel = "noopener sponsored";
+    a.className = cta.primary ? "primary" : "";
+    a.style.cssText = "display:inline-flex;align-items:center;gap:6px;text-decoration:none;border-radius:10px;padding:10px 14px;" +
+      (cta.primary ? "background:var(--primary);color:#fff;font-weight:600;" : "border:1px solid var(--border);background:var(--card);color:inherit;");
+    a.textContent = cta.label;
+    if (cta.pr) {
+      const chip = document.createElement("span");
+      chip.textContent = "PR";
+      chip.style.cssText = "font-size:10px;padding:1px 6px;border-radius:999px;background:rgba(255,255,255,.25);border:1px solid currentColor;";
+      a.appendChild(chip);
+    }
+    a.addEventListener("click", () => {
+      track("next_action_cta_click", { cta_id: cta.id, result_type: type });
+      if (cta.pr) track("paid_consultation_cta_click", { cta_id: cta.id, result_type: type });
+    });
+    row.appendChild(a);
+  }
+}
+
+function restart() {
+  answers = []; qIndex = 0;
+  document.getElementById("result").classList.add("hidden");
+  document.getElementById("quiz").classList.remove("hidden");
+  renderQuestion();
+}
+
+/* 離脱計測 */
+window.addEventListener("pagehide", () => {
+  if (!document.getElementById("result").classList.contains("hidden")) {
+    track("result_page_exit", {});
+  }
+});
+
+/* ========== KPI集計（?debug=1） ========== */
+function countBy(events, name, extra) {
+  return events.filter((e) => e.event_name === name && (!extra || extra(e))).length;
+}
+function pct(n, d) { return d ? `${((n / d) * 100).toFixed(1)}%` : "-"; }
+function renderMetrics() {
+  const table = document.getElementById("kpi-table");
+  const rows = [["KPI", "followup", "control"]];
+  for (const v of ["followup", "control"]) { void v; }
+  const byVariant = (v) => eventsAll().filter((e) => e.page_variant === v);
+  const kpiRow = (label, fn) => [label, fn(byVariant("followup")), fn(byVariant("control"))];
+  const views = (ev) => countBy(ev, "diagnosis_result_view");
+  rows.push(kpiRow("診断結果表示（分母）", (ev) => String(views(ev))));
+  rows.push(kpiRow("next_action_cta_click_rate（Primary）", (ev) => pct(countBy(ev, "next_action_cta_click"), views(ev))));
+  rows.push(kpiRow("paid CTA rate", (ev) => pct(countBy(ev, "paid_consultation_cta_click"), views(ev))));
+  rows.push(kpiRow("FAQ click rate", (ev) => pct(countBy(ev, "faq_item_click"), views(ev))));
+  rows.push(kpiRow("guided start rate", (ev) => pct(countBy(ev, "guided_question_start"), views(ev))));
+  rows.push(kpiRow("guided complete rate", (ev) => pct(countBy(ev, "guided_question_complete"), countBy(ev, "guided_question_start"))));
+  table.innerHTML = rows
+    .map((r, i) => `<tr>${r.map((c) => (i === 0 ? `<th>${c}</th>` : `<td class="${/[%\d-]/.test(c[0]) ? "num" : ""}">${c}</td>`)).join("")}</tr>`)
+    .join("");
+}
+function exportEvents() {
+  const data = JSON.stringify(eventsAll(), null, 2);
+  navigator.clipboard?.writeText(data).then(
+    () => alert(`イベント${eventsAll().length}件をクリップボードへコピーしました`),
+    () => prompt("コピーできない場合は手動でコピーしてください", data)
+  );
+}
+function resetEvents() {
+  if (confirm("このブラウザの計測イベントをすべて削除します。よいですか？")) {
+    localStorage.removeItem(EVENTS_KEY);
+    renderMetrics();
+  }
+}
+
+/* ========== 起動 ========== */
+if (params.get("debug") === "1") {
+  document.getElementById("metrics").classList.remove("hidden");
+  renderMetrics();
+}
+renderQuestion();
+</script>
+</body>
+</html>

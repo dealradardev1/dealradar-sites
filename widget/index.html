@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>あなたの事務所サイトに、AI活用診断を。| 診断ウィジェット 月額3,980円（事前登録受付中）</title>
+<style>
+  :root { --fg:#1b1b1b; --muted:#666; --border:#e3e3e3; --primary:#17605e; --primary-soft:#e7f2f1; --bg:#fafafa; }
+  *{box-sizing:border-box;margin:0}
+  body{font-family:"Hiragino Kaku Gothic ProN","Noto Sans JP","Yu Gothic UI",Meiryo,sans-serif;color:var(--fg);background:var(--bg);line-height:1.85;font-size:15px;font-feature-settings:"palt"}
+  main{max-width:680px;margin:0 auto;padding:32px 16px 64px}
+  h1{font-size:26px;line-height:1.5}
+  h2{font-size:18px;margin-bottom:10px}
+  .sub{color:var(--muted);font-size:13px}
+  .card{background:#fff;border:1px solid var(--border);border-radius:14px;padding:22px;margin-top:18px}
+  .cta{display:inline-block;background:var(--primary);color:#fff;font-weight:700;padding:14px 26px;border-radius:12px;text-decoration:none;font-size:16px}
+  .cta.disabled{background:#9aa;pointer-events:none}
+  .badge{display:inline-block;background:var(--primary-soft);color:var(--primary);border-radius:999px;padding:2px 12px;font-size:12px;font-weight:700;margin-bottom:10px}
+  ul{padding-left:1.3em}
+  li{margin-top:6px}
+  table{width:100%;border-collapse:collapse;font-size:14px;margin-top:8px}
+  th,td{border-bottom:1px solid var(--border);padding:8px;text-align:left}
+  .price{font-size:32px;font-weight:800}
+  .note{background:#faf3dd;color:#8a6d1f;border-radius:10px;padding:10px 14px;font-size:12px;margin-top:16px}
+  footer{margin-top:36px;text-align:center;font-size:11px;color:var(--muted)}
+</style>
+</head>
+<body>
+<main>
+  <span class="badge">事前登録受付中（まだ課金は始まりません）</span>
+  <h1>あなたの事務所サイトに、<br>「AI活用診断」を設置できます</h1>
+  <p class="sub" style="margin-top:8px">税理士・中小企業診断士・ITコンサル・Web制作会社向け | 設置タグを貼るだけ・営業対応なしのセルフサーブ</p>
+
+  <div class="card">
+    <h2>何ができるか</h2>
+    <ul>
+      <li>貴サイトの訪問者が「AI活用診断（4問・3分）」を受けられるようになります</li>
+      <li>ロゴと結果ページの文言を貴事務所ブランドにカスタマイズ</li>
+      <li>回答の統計ダッシュボードで「見込み客が何に悩んでいるか」が見えます</li>
+      <li>相談予約や問い合わせへの導線は貴サイト側のリンクを設定（見込み客情報は貴社が直接取得）</li>
+    </ul>
+    <p style="margin-top:10px"><a href="#" id="demo-link" onclick="track('demo_click');return true;" target="_blank" rel="noopener">▶ 動作デモを見る（当社の診断ページ）</a></p>
+  </div>
+
+  <div class="card">
+    <h2>料金（予定）</h2>
+    <p><span class="price">月額3,980円</span><span class="sub">（税込・予定）</span></p>
+    <table>
+      <tr><th>契約</th><td>契約書不要・いつでも解約（日割りなし）</td></tr>
+      <tr><th>サポート</th><td>セットアップガイドとFAQ（個別カスタム開発・訪問対応はありません）</td></tr>
+      <tr><th>導入</th><td>設置タグ1行をサイトに貼るだけ</td></tr>
+    </table>
+    <p class="sub" style="margin-top:8px">参考: 汎用診断作成ツールは月額5万円〜が相場です。本サービスはAI活用診断に特化することで1/10以下の価格を実現します。</p>
+  </div>
+
+  <div class="card" style="text-align:center">
+    <h2>事前登録（無料・30秒）</h2>
+    <p class="sub" style="margin-bottom:14px">正式リリース時に優先案内します。登録による費用・義務は一切ありません。</p>
+    <a class="cta disabled" id="register-cta" href="#" onclick="track('register_click');return true;">事前登録フォームへ（準備中）</a>
+  </div>
+
+  <p class="note">本ページは需要確認のための事前案内です。機能・価格は正式リリース時に変更される場合があります。効果（リード獲得数等）を保証するものではありません。</p>
+
+  <footer>運営: DealRadar | 個人情報は本ページでは収集しません（フォームは外部サービスを利用します）</footer>
+</main>
+<script>
+"use strict";
+/* 設定: フォームURLとデモURLが決まったらここを書き換える */
+var FORM_URL = "";                 // 例: GoogleフォームのURL（CEOが作成）
+var DEMO_URL = "https://dealradardev1.github.io/dealradar-sites/";                 // 例: 公開した診断ページのURL
+
+var cta = document.getElementById("register-cta");
+if (FORM_URL) { cta.href = FORM_URL; cta.classList.remove("disabled"); cta.textContent = "事前登録フォームへ（無料・30秒）"; cta.target = "_blank"; cta.rel = "noopener"; }
+var demo = document.getElementById("demo-link");
+if (DEMO_URL) { demo.href = DEMO_URL; } else { demo.style.display = "none"; }
+
+function track(name) {
+  try {
+    var key = "widget_lp_events";
+    var ev = JSON.parse(localStorage.getItem(key) || "[]");
+    ev.push({ name: name, ts: new Date().toISOString() });
+    localStorage.setItem(key, JSON.stringify(ev));
+  } catch (e) {}
+}
+track("lp_view");
+if (new URLSearchParams(location.search).get("debug") === "1") {
+  var ev = JSON.parse(localStorage.getItem("widget_lp_events") || "[]");
+  var views = ev.filter(function (e) { return e.name === "lp_view"; }).length;
+  var clicks = ev.filter(function (e) { return e.name === "register_click"; }).length;
+  alert("LP表示: " + views + " / 登録クリック: " + clicks + " (" + (views ? ((clicks / views) * 100).toFixed(1) : 0) + "%)");
+}
+/* フォーム設問案（CEOがGoogleフォーム作成時に使用）:
+   1. ご職業（税理士/診断士/ITコンサル/Web制作/その他）
+   2. 自社・事務所サイトはありますか（あり/なし/制作中）
+   3. 月額3,980円なら使ってみたいですか（すぐ使いたい/検討したい/価格が合わない/機能次第）
+   4. 診断で扱いたいテーマ（自由記述・任意）
+   5. 優先案内用メールアドレス（任意） */
+</script>
+</body>
+</html>

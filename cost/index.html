@@ -1,0 +1,460 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AI導入コスト診断 — あなたの会社ならいくらで始められる？（無料・3分）</title>
+<script src="cta_config.js"></script>
+<style>
+  /* Issue #5 PoC: 単一ファイル・外部依存なし・外部送信なし。
+     計測はlocalStorageの行動イベントのみ（個人情報・自由入力は保存しない）。 */
+  :root {
+    --bg: #fafafa; --card: #ffffff; --fg: #1c1c1c; --muted: #6b6b6b;
+    --border: #e4e4e4; --primary: #17605e; --primary-soft: #e7f2f1;
+    --hold: #8a6d1f; --hold-soft: #faf3dd; --radius: 12px;
+  }
+  * { box-sizing: border-box; margin: 0; }
+  body {
+    font-family: "Hiragino Kaku Gothic ProN", "Noto Sans JP", "Yu Gothic UI", Meiryo, sans-serif;
+    background: var(--bg); color: var(--fg); font-size: 15px; line-height: 1.8;
+    font-feature-settings: "palt";
+  }
+  main { max-width: 720px; margin: 0 auto; padding: 24px 16px 64px; }
+  h1 { font-size: 22px; letter-spacing: .01em; }
+  h2 { font-size: 17px; margin-bottom: 8px; }
+  h3 { font-size: 15px; }
+  .sub { color: var(--muted); font-size: 13px; }
+  .card {
+    background: var(--card); border: 1px solid var(--border); border-radius: var(--radius);
+    padding: 20px; margin-top: 16px;
+  }
+  button {
+    font: inherit; cursor: pointer; border-radius: 10px; border: 1px solid var(--border);
+    background: var(--card); padding: 10px 14px; transition: background .15s;
+  }
+  button:hover { background: #f0f0f0; }
+  button.primary { background: var(--primary); border-color: var(--primary); color: #fff; font-weight: 600; }
+  button.primary:hover { filter: brightness(1.1); }
+  .choices { display: flex; flex-direction: column; gap: 8px; margin-top: 12px; }
+  .choices button { text-align: left; }
+  .choices button.selected { border-color: var(--primary); background: var(--primary-soft); }
+  .progress { font-size: 12px; color: var(--muted); margin-bottom: 4px; }
+  .badge {
+    display: inline-block; background: var(--primary-soft); color: var(--primary);
+    border-radius: 999px; padding: 2px 12px; font-size: 13px; font-weight: 600;
+  }
+  details.faq { border-top: 1px solid var(--border); }
+  details.faq:last-of-type { border-bottom: 1px solid var(--border); }
+  details.faq summary { cursor: pointer; padding: 10px 4px; font-weight: 600; font-size: 14px; list-style-position: inside; }
+  details.faq div { padding: 0 8px 12px; font-size: 14px; color: #333; }
+  .cta-row { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 12px; }
+  .steps { padding-left: 1.4em; font-size: 14px; }
+  .steps li { margin-top: 6px; }
+  .chat { display: flex; flex-direction: column; gap: 10px; margin-top: 12px; }
+  .bubble { max-width: 88%; padding: 10px 14px; border-radius: 14px; font-size: 14px; }
+  .bubble.bot { background: #f1f1f1; align-self: flex-start; border-bottom-left-radius: 4px; }
+  .bubble.user { background: var(--primary-soft); align-self: flex-end; border-bottom-right-radius: 4px; }
+  .reco { border-left: 4px solid var(--primary); background: var(--primary-soft); padding: 12px 14px; border-radius: 0 10px 10px 0; margin-top: 12px; font-size: 14px; }
+  .note { background: var(--hold-soft); color: var(--hold); border-radius: 10px; padding: 8px 12px; font-size: 12px; margin-top: 16px; }
+  .kpi-table { width: 100%; border-collapse: collapse; font-size: 13px; margin-top: 8px; }
+  .kpi-table th, .kpi-table td { border-bottom: 1px solid var(--border); padding: 6px 8px; text-align: left; }
+  .kpi-table td.num { text-align: right; font-variant-numeric: tabular-nums; }
+  .toolbar { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+  .toolbar button { font-size: 12px; padding: 6px 10px; }
+  .hidden { display: none !important; }
+  footer { margin-top: 32px; text-align: center; font-size: 11px; color: var(--muted); }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>AI導入コスト診断 — あなたの会社ならいくらで始められる？（無料・3分）</h1>
+    <p class="sub">5問で「0円コース/月数千円コース/ローカルAIコース」を判定します。一般的な情報提供であり、見積もりではありません。</p>
+  </header>
+
+  <!-- ================= 診断画面 ================= -->
+  <section id="quiz" class="card">
+    <p class="progress" id="quiz-progress"></p>
+    <h2 id="quiz-question"></h2>
+    <div class="choices" id="quiz-choices"></div>
+  </section>
+
+  <!-- ================= 結果画面 ================= -->
+  <section id="result" class="hidden">
+    <div class="card">
+      <span class="badge" id="result-type-label"></span>
+      <h2 style="margin-top:8px" id="result-title"></h2>
+      <p id="result-body" style="font-size:14px"></p>
+    </div>
+
+    <!-- フォロー導線パネル: variant=followup のみ表示 -->
+    <div id="follow-panel">
+      <div class="card">
+        <h2>次にやること</h2>
+        <ol class="steps" id="next-steps"></ol>
+      </div>
+
+      <div class="card">
+        <h2>よくある質問</h2>
+        <div id="faq-list"></div>
+      </div>
+
+      <div class="card">
+        <h2>対応状況ナビ</h2>
+        <p class="sub">あてはまるものを選ぶだけで、一般的な進め方を表示します（AIチャットではありません）。</p>
+        <div class="chat" id="chat-area"></div>
+        <div class="choices" id="chat-choices"></div>
+        <div id="chat-reco"></div>
+      </div>
+
+      <div class="card">
+        <h2>次のアクション</h2>
+        <div class="cta-row" id="cta-row"></div>
+        <p class="sub" style="margin-top:8px">URL未設定のCTAはプレースホルダのため非表示です。診断結果が商品表示の有無に影響することはありません。</p>
+      </div>
+    </div>
+
+    <div class="cta-row" style="margin-top:16px">
+      <button onclick="restart()">診断をやり直す</button>
+    </div>
+  </section>
+
+  <!-- ================= 計測パネル（運用者用・?debug=1 で表示） ================= -->
+  <section id="metrics" class="card hidden">
+    <h2>計測パネル（運用者用）</h2>
+    <p class="sub">イベントはこのブラウザのlocalStorageのみに保存。外部送信はありません。</p>
+    <table class="kpi-table" id="kpi-table"></table>
+    <div class="toolbar">
+      <button onclick="exportEvents()">イベントJSONをコピー</button>
+      <button onclick="resetEvents()">計測をリセット</button>
+      <button onclick="renderMetrics()">再集計</button>
+    </div>
+  </section>
+
+  <p class="note">
+    本診断は一般的な情報提供であり、正式な見積もり・導入コンサルティングではありません。表示価格は当社教材の販売価格です。無料の公的資料・公式ガイドでも学習・導入は可能です。
+  </p>
+
+  <section class="card" style="font-size:12px;color:var(--muted)">
+    <details>
+      <summary style="cursor:pointer;font-weight:600">運営者情報・免責事項・プライバシー</summary>
+      <div style="margin-top:8px;display:flex;flex-direction:column;gap:6px">
+        <p>運営: DealRadar（個人運営）。お問い合わせは公開後に設置するフォームよりお願いします。</p>
+        <p>免責: 本診断は一般的な情報提供であり、正式な見積もり・導入コンサルティングではありません。表示価格は当社教材の販売価格です。無料の公的資料・公式ガイドでも学習・導入は可能です。</p>
+        <p>表示: CTAは自社商品の案内であり、PR広告ではありません。URL未設定のCTAはプレースホルダとして非表示になります。</p>
+        <p>プライバシー: 氏名・メールアドレス等の個人情報は収集しません。診断の回答内容は送信されず、行動イベント（表示・クリック）のみお使いのブラウザ内（localStorage）に保存されます。</p>
+      </div>
+    </details>
+  </section>
+  <footer>DealRadar AI導入コスト診断 — variant: <span id="variant-label"></span></footer>
+</main>
+
+<script>
+"use strict";
+/* ========== バリアント（A/B） ==========
+   followup: フォロー導線あり / control: 結果のみ（ベースライン計測用）
+   URLパラメータ ?variant= で固定可。指定なしは50/50でランダム割当し、localStorageに固定。 */
+const params = new URLSearchParams(location.search);
+let variant = params.get("variant");
+if (variant !== "followup" && variant !== "control") {
+  variant = localStorage.getItem("dr_poc_variant");
+  if (!variant) {
+    variant = Math.random() < 0.5 ? "followup" : "control";
+    localStorage.setItem("dr_poc_variant", variant);
+  }
+}
+document.getElementById("variant-label").textContent = variant;
+
+/* ========== 計測（localStorageのみ・個人情報なし） ========== */
+const EVENTS_KEY = "dr_poc_events_v1";
+function track(event_name, props) {
+  try {
+    const events = JSON.parse(localStorage.getItem(EVENTS_KEY) || "[]");
+    events.push({ event_name, ts: new Date().toISOString(), page_variant: variant, ...(props || {}) });
+    localStorage.setItem(EVENTS_KEY, JSON.stringify(events));
+  } catch (e) { /* 計測失敗でUIを壊さない */ }
+}
+function eventsAll() {
+  try { return JSON.parse(localStorage.getItem(EVENTS_KEY) || "[]"); } catch (e) { return []; }
+}
+
+/* ========== 診断コンテンツ ========== */
+const QUESTIONS = [
+  { q: "会社の規模は?", choices: [
+    ["solo", "自分だけ"], ["small", "2〜5人"], ["mid", "6〜20人"], ["large", "21人以上"] ] },
+  { q: "AIに任せたい仕事は?", choices: [
+    ["writing", "文章作成(メール・投稿・資料)"], ["backoffice", "事務(請求・入力・整理)"],
+    ["research", "調査・要約"], ["unknown", "まだ決まっていない"] ] },
+  { q: "機密情報・顧客情報を扱う?", choices: [
+    ["secret_yes", "頻繁に扱う(クラウド不可)"], ["secret_some", "たまに扱う"], ["secret_no", "ほぼ扱わない"] ] },
+  { q: "使える月額予算は?", choices: [
+    ["b0", "0円で始めたい"], ["b_small", "〜5,000円"], ["b_mid", "〜3万円"], ["b_large", "それ以上"] ] },
+  { q: "社内のITレベルは?", choices: [
+    ["it_low", "苦手な人が多い"], ["it_mid", "普通"], ["it_high", "得意な人がいる"] ] },
+];
+
+const RESULT_TYPES = {
+  free: { label: "0円スタートコース", title: "0円スタートコース",
+    body: "無料枠のAIツールだけで始められる状態です。費用より「何に使うかの計画」が成否を分けます。" },
+  cloud: { label: "月数千円コース", title: "月数千円コース",
+    body: "無料枠+月数千円の有料プランで実用レベルに届く構成が組めます。まず1業務・1か月で費用対効果を確かめましょう。" },
+  local: { label: "ローカルAIコース", title: "ローカルAIコース",
+    body: "機密情報を扱うため、データを外部に送らない社内PC完結型（ローカルAI）が適しています。月額0円・PC1台から構築できます。" },
+};
+
+function computeResultType(answers) {
+  if (answers[2] === "secret_yes") return "local";
+  if (answers[3] === "b0") return "free";
+  return "cloud";
+}
+
+/* result_type別のフォロー導線コンテンツ */
+const FOLLOW = {
+  free: {
+    steps: ["無料AIアカウントを1つ作る",
+            "30日の実行計画を立てる(書籍・無料記事でも可)",
+            "1業務だけ選んで今週から試す"],
+    faqs: [
+      ["faq_free_limit", "無料枠の限界は?", "回数制限と機密情報の扱いです。頻用するようになったら有料プラン検討のサインです。"],
+      ["faq_free_book", "独学の資料は?", "IPAや各ツール公式の無料ガイドでも始められます。体系的な30日プランが必要なら教材も選択肢です。"],
+      ["faq_free_risk", "無料で始めるリスクは?", "個人情報を入力しない安全ルールを最初に決めれば大きなリスクはありません。"] ],
+  },
+  cloud: {
+    steps: ["任せたい業務を1つに絞る",
+            "無料枠で1週間試してから課金する",
+            "月次で「削減時間>費用」かを確認する"],
+    faqs: [
+      ["faq_cloud_which", "どのプランがいい?", "まず使うAIを1つに絞り、その有料プラン単体から。複数契約は効果確認後で十分です。"],
+      ["faq_cloud_roi", "元が取れるか不安", "時給換算で月何時間削減できれば黒字かを先に計算しましょう。"],
+      ["faq_cloud_stop", "やめどきは?", "1か月使って削減時間が費用を下回ったら一度解約でOK。再開はいつでもできます。"] ],
+  },
+  local: {
+    steps: ["PCのメモリ(16GB推奨)を確認する",
+            "導入手順書に沿って半日で構築する(無料の解説記事でも構築可能)",
+            "「入力してよい情報」の社内ルールを決める"],
+    faqs: [
+      ["faq_local_hard", "難しそう", "インストール自体は無料ツールで半日です。非エンジニア向けの手順書も市販されています。"],
+      ["faq_local_gpu", "高いPCが必要?", "メモリ16GBあれば小型モデルで始められます。GPUがあれば快適になります。"],
+      ["faq_local_vs", "クラウドとどちらが賢い?", "最新クラウドが優位ですが、機密を扱える価値がそれを上回る業務があります。"] ],
+  },
+};
+
+/* 選択式チャット風UI（LLMなし・自由入力なし） */
+const GUIDED = {
+  start: "いま知りたいことに近いものを選んでください。",
+  choices: [
+    { id: "c_what", label: "何に使えるか知りたい",
+      reco: { id: "r_what", text: "文章作成・要約・翻訳・アイデア出しが定番です。あなたの業務の「文章を書く仕事」を3つ書き出すと、最初の用途が見つかります。" } },
+    { id: "c_cost", label: "総額がいくらか知りたい",
+      reco: { id: "r_cost", text: "0円(無料枠)/月数千円(有料プラン1つ)/0円+PC(ローカル)の3パターンが基本です。人件費(学ぶ時間)が最大のコストなので、計画のある学び方が一番の節約です。" } },
+    { id: "c_sec", label: "セキュリティが不安",
+      reco: { id: "r_sec", text: "機密を扱うならローカルAI、扱わない業務ならクラウドでOK。「入力禁止情報のルール」を先に決めるのがどちらでも第一歩です。" } },
+    { id: "c_fail", label: "失敗したくない",
+      reco: { id: "r_fail", text: "1業務・1か月・撤退基準つきで始めれば失敗しても損失は限定されます。全社一斉導入だけは避けましょう。" } },
+  ],
+};
+
+// 判定の透明性: 結果ページに「なぜこの判定か」を明示する
+const RESULT_REASONS = {
+  free: "判定理由: 予算0円のご希望から、無料枠中心の構成を提案しています。",
+  cloud: "判定理由: 予算と用途から、少額の有料プランで効果が出やすい構成です。",
+  local: "判定理由: 機密情報を頻繁に扱うため、外部送信のない構成を最優先しました。",
+};
+
+function ctasForType(type) {
+  const cfg = window.CTA_CONFIG || { common: [], byType: {} };
+  const list = [...((cfg.byType && cfg.byType[type]) || []), ...(cfg.common || [])];
+  return list.filter((c) => c && c.url); // URL未設定のCTAは表示しない
+}
+
+/* ========== 診断フロー ========== */
+let answers = [];
+let qIndex = 0;
+
+function renderQuestion() {
+  const item = QUESTIONS[qIndex];
+  document.getElementById("quiz-progress").textContent = `質問 ${qIndex + 1} / ${QUESTIONS.length}`;
+  document.getElementById("quiz-question").textContent = item.q;
+  const box = document.getElementById("quiz-choices");
+  box.innerHTML = "";
+  for (const [id, label] of item.choices) {
+    const b = document.createElement("button");
+    b.textContent = label;
+    b.onclick = () => { answers[qIndex] = id; qIndex += 1;
+      qIndex < QUESTIONS.length ? renderQuestion() : showResult(); };
+    box.appendChild(b);
+  }
+}
+
+function showResult() {
+  const type = computeResultType(answers);
+  const rt = RESULT_TYPES[type];
+  document.getElementById("quiz").classList.add("hidden");
+  document.getElementById("result").classList.remove("hidden");
+  document.getElementById("result-type-label").textContent = rt.label;
+  document.getElementById("result-title").textContent = rt.title;
+  document.getElementById("result-body").textContent = rt.body + " " + (RESULT_REASONS[type] || "");
+
+  track("diagnosis_result_view", { result_type: type });
+
+  const panel = document.getElementById("follow-panel");
+  panel.classList.remove("hidden");
+  if (variant !== "followup") { panel.classList.add("hidden"); renderCtasInto(document.getElementById("result").querySelector(".card"), type); return; }
+
+  /* 次にやること */
+  const steps = document.getElementById("next-steps");
+  steps.innerHTML = "";
+  for (const s of FOLLOW[type].steps) { const li = document.createElement("li"); li.textContent = s; steps.appendChild(li); }
+
+  /* FAQ */
+  const faqBox = document.getElementById("faq-list");
+  faqBox.innerHTML = "";
+  for (const [faqId, q, a] of FOLLOW[type].faqs) {
+    const d = document.createElement("details"); d.className = "faq";
+    const s = document.createElement("summary"); s.textContent = q;
+    const body = document.createElement("div"); body.textContent = a;
+    d.appendChild(s); d.appendChild(body);
+    d.addEventListener("toggle", () => { if (d.open) track("faq_item_click", { faq_id: faqId, result_type: type }); });
+    faqBox.appendChild(d);
+  }
+
+  /* 選択式チャット風UI */
+  renderGuided(type);
+
+  /* CTA */
+  renderCtas(type);
+}
+
+function renderGuided(type) {
+  track("guided_question_start", { result_type: type });
+  const chat = document.getElementById("chat-area");
+  chat.innerHTML = "";
+  addBubble(chat, "bot", GUIDED.start);
+  const box = document.getElementById("chat-choices");
+  box.innerHTML = "";
+  document.getElementById("chat-reco").innerHTML = "";
+  for (const choice of GUIDED.choices) {
+    const b = document.createElement("button");
+    b.textContent = choice.label;
+    b.onclick = () => {
+      track("guided_question_answer_click", { choice_id: choice.id, result_type: type });
+      for (const other of box.querySelectorAll("button")) other.classList.remove("selected");
+      b.classList.add("selected");
+      addBubble(chat, "user", choice.label, true);
+      const recoBox = document.getElementById("chat-reco");
+      recoBox.innerHTML = "";
+      const reco = document.createElement("p"); reco.className = "reco"; reco.textContent = choice.reco.text;
+      recoBox.appendChild(reco);
+      track("guided_question_complete", { recommendation_id: choice.reco.id });
+    };
+    box.appendChild(b);
+  }
+}
+
+function addBubble(chat, who, text, replaceUser) {
+  if (replaceUser) { const prev = chat.querySelectorAll(".bubble.user"); for (const p of prev) p.remove(); }
+  const el = document.createElement("div"); el.className = `bubble ${who}`; el.textContent = text;
+  chat.appendChild(el);
+}
+
+function renderCtas(type) { renderCtasInto(document.getElementById("cta-row"), type); }
+function renderCtasInto(container, type) {
+  let row = container;
+  if (!row.classList.contains("cta-row")) {
+    row = document.createElement("div"); row.className = "cta-row"; container.appendChild(row);
+  }
+  row.innerHTML = "";
+  const ctas = ctasForType(type);
+  if (ctas.length === 0) {
+    const p = document.createElement("p"); p.className = "sub";
+    p.textContent = "おすすめ情報は準備中です。";
+    row.appendChild(p);
+    return;
+  }
+  for (const cta of ctas) {
+    if (cta.url === "#retry") {
+      const b = document.createElement("button");
+      b.textContent = cta.label;
+      b.onclick = () => { track("next_action_cta_click", { cta_id: cta.id, result_type: type }); restart(); };
+      row.appendChild(b);
+      continue;
+    }
+    const a = document.createElement("a");
+    a.href = cta.url; a.target = "_blank"; a.rel = "noopener";
+    a.className = cta.primary ? "primary" : "";
+    a.style.cssText = "display:inline-flex;align-items:center;gap:6px;text-decoration:none;border-radius:10px;padding:10px 14px;" +
+      (cta.primary ? "background:var(--primary);color:#fff;font-weight:600;" : "border:1px solid var(--border);background:var(--card);color:inherit;");
+    a.textContent = cta.label;
+    if (cta.pr) {
+      const chip = document.createElement("span");
+      chip.textContent = "PR";
+      chip.style.cssText = "font-size:10px;padding:1px 6px;border-radius:999px;background:rgba(255,255,255,.25);border:1px solid currentColor;";
+      a.appendChild(chip);
+    }
+    a.addEventListener("click", () => {
+      track("next_action_cta_click", { cta_id: cta.id, result_type: type });
+      if (cta.pr) track("paid_consultation_cta_click", { cta_id: cta.id, result_type: type });
+    });
+    row.appendChild(a);
+  }
+}
+
+function restart() {
+  answers = []; qIndex = 0;
+  document.getElementById("result").classList.add("hidden");
+  document.getElementById("quiz").classList.remove("hidden");
+  renderQuestion();
+}
+
+/* 離脱計測 */
+window.addEventListener("pagehide", () => {
+  if (!document.getElementById("result").classList.contains("hidden")) {
+    track("result_page_exit", {});
+  }
+});
+
+/* ========== KPI集計（debug=1） ========== */
+function countBy(events, name, extra) {
+  return events.filter((e) => e.event_name === name && (!extra || extra(e))).length;
+}
+function pct(n, d) { return d ? `${((n / d) * 100).toFixed(1)}%` : "-"; }
+function renderMetrics() {
+  const table = document.getElementById("kpi-table");
+  const rows = [["KPI", "followup", "control"]];
+  for (const v of ["followup", "control"]) { void v; }
+  const byVariant = (v) => eventsAll().filter((e) => e.page_variant === v);
+  const kpiRow = (label, fn) => [label, fn(byVariant("followup")), fn(byVariant("control"))];
+  const views = (ev) => countBy(ev, "diagnosis_result_view");
+  rows.push(kpiRow("診断結果表示（母数）", (ev) => String(views(ev))));
+  rows.push(kpiRow("next_action_cta_click_rate（primary含む）", (ev) => pct(countBy(ev, "next_action_cta_click"), views(ev))));
+  rows.push(kpiRow("paid CTA rate", (ev) => pct(countBy(ev, "paid_consultation_cta_click"), views(ev))));
+  rows.push(kpiRow("FAQ click rate", (ev) => pct(countBy(ev, "faq_item_click"), views(ev))));
+  rows.push(kpiRow("guided start rate", (ev) => pct(countBy(ev, "guided_question_start"), views(ev))));
+  rows.push(kpiRow("guided complete rate", (ev) => pct(countBy(ev, "guided_question_complete"), countBy(ev, "guided_question_start"))));
+  table.innerHTML = rows
+    .map((r, i) => `<tr>${r.map((c) => (i === 0 ? `<th>${c}</th>` : `<td class="${/[%\d-]/.test(c[0]) ? "num" : ""}">${c}</td>`)).join("")}</tr>`)
+    .join("");
+}
+function exportEvents() {
+  const data = JSON.stringify(eventsAll(), null, 2);
+  navigator.clipboard?.writeText(data).then(
+    () => alert(`イベント${eventsAll().length}件をクリップボードへコピーしました`),
+    () => prompt("コピーできない場合は手動でコピーしてください", data)
+  );
+}
+function resetEvents() {
+  if (confirm("このブラウザの計測イベントをすべて削除します。よいですか？")) {
+    localStorage.removeItem(EVENTS_KEY);
+    renderMetrics();
+  }
+}
+
+/* ========== 起動 ========== */
+if (params.get("debug") === "1") {
+  document.getElementById("metrics").classList.remove("hidden");
+  renderMetrics();
+}
+renderQuestion();
+</script>
+</body>
+</html>

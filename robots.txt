@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://dealradardev1.github.io/dealradar-sites/sitemap.xml

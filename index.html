@@ -10,6 +10,7 @@
 <meta property="og:url" content="https://dealradardev1.github.io/dealradar-sites/">
 <meta name="twitter:card" content="summary">
 <title>DealRadar 無料AI活用診断 — 3分でわかる、あなたの会社のAI活用ポテンシャル</title>
+<link rel="icon" href='data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><text y=".9em" font-size="90">📡</text></svg>'>
 <script src="cta_config.js"></script>
 <style>
   /* Issue #5 PoC: 単一ファイル・外部依存なし・外部送信なし。
@@ -69,6 +70,9 @@
   .toolbar button { font-size: 12px; padding: 6px 10px; }
   .hidden { display: none !important; }
   footer { margin-top: 32px; text-align: center; font-size: 11px; color: var(--muted); }
+
+  .pbar{height:5px;background:var(--border);border-radius:99px;margin:6px 0 10px;overflow:hidden}
+  .pbar>span{display:block;height:100%;background:var(--primary);transition:width .25s}
 </style>
 </head>
 <body>
@@ -81,6 +85,7 @@
   <!-- ================= 診断画面 ================= -->
   <section id="quiz" class="card">
     <p class="progress" id="quiz-progress"></p>
+    <div class="pbar"><span id="quiz-bar" style="width:0%"></span></div>
     <h2 id="quiz-question"></h2>
     <div class="choices" id="quiz-choices"></div>
   </section>
@@ -299,6 +304,7 @@ let qIndex = 0;
 function renderQuestion() {
   const item = QUESTIONS[qIndex];
   document.getElementById("quiz-progress").textContent = `質問 ${qIndex + 1} / ${QUESTIONS.length}`;
+  document.getElementById("quiz-bar").style.width = ((qIndex / QUESTIONS.length) * 100) + "%";
   document.getElementById("quiz-question").textContent = item.q;
   const box = document.getElementById("quiz-choices");
   box.innerHTML = "";

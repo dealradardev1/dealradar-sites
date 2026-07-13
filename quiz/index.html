@@ -10,6 +10,7 @@
 <meta property="og:url" content="https://dealradardev1.github.io/dealradar-sites/quiz/">
 <meta name="twitter:card" content="summary">
 <title>AI Readiness Quiz for Small Business - Find your starting point in 3 minutes (free)</title>
+<link rel="icon" href='data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><text y=".9em" font-size="90">✅</text></svg>'>
 <script src="cta_config.js"></script>
 <style>
   :root {
@@ -18,7 +19,7 @@
     --fg: #1d2527;
     --muted: #5f6f73;
     --border: #dce3e2;
-    --primary: #17605e;
+    --primary: #1f5fa8;
     --primary-soft: #e6f2f0;
     --accent: #6f5424;
     --accent-soft: #fbf0d6;
@@ -139,6 +140,9 @@
     .card { padding: 16px; }
     .cta-link, .cta-row button { width: 100%; justify-content: center; }
   }
+
+  .pbar{height:5px;background:var(--border);border-radius:99px;margin:6px 0 10px;overflow:hidden}
+  .pbar>span{display:block;height:100%;background:var(--primary);transition:width .25s}
 </style>
 </head>
 <body>
@@ -150,6 +154,7 @@
 
   <section id="quiz" class="card">
     <p class="progress" id="quiz-progress"></p>
+    <div class="pbar"><span id="quiz-bar" style="width:0%"></span></div>
     <h2 id="quiz-question"></h2>
     <div class="choices" id="quiz-choices"></div>
   </section>
@@ -399,6 +404,7 @@ let qIndex = 0;
 function renderQuestion() {
   const item = QUESTIONS[qIndex];
   document.getElementById("quiz-progress").textContent = `Question ${qIndex + 1} of ${QUESTIONS.length}`;
+  document.getElementById("quiz-bar").style.width = ((qIndex / QUESTIONS.length) * 100) + "%";
   document.getElementById("quiz-question").textContent = item.q;
   const box = document.getElementById("quiz-choices");
   box.innerHTML = "";

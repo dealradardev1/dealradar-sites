@@ -80,7 +80,25 @@ if (FORM_URL) { cta.href = FORM_URL; cta.classList.remove("disabled"); cta.textC
 var demo = document.getElementById("demo-link");
 if (DEMO_URL) { demo.href = DEMO_URL; } else { demo.style.display = "none"; }
 
+
+/* 匿名計測ビーコン(個人情報なし): Supabaseへ主要イベントのみ送信。失敗しても無視 */
+var __SITE_ID = "widget";
+var __SB = "https://zromkektqscsghkpxrzw.supabase.co/rest/v1/site_events";
+var __SBK = "sb_publishable_6sUxlbrSMoZW75iU4HPY-A_hAfXVACT";
+function beacon(name, props) {
+  try {
+    var keep = {};
+    if (false) keep.result_type = props.result_type;
+    if (false) keep.cta_id = props.cta_id;
+    var v = (typeof variant !== "undefined") ? variant : null;
+    fetch(__SB, { method: "POST", keepalive: true,
+      headers: { "Content-Type": "application/json", "apikey": __SBK, "Authorization": "Bearer " + __SBK, "Prefer": "return=minimal" },
+      body: JSON.stringify({ site: __SITE_ID, event: name, variant: v, props: keep }) }).catch(function(){});
+  } catch (e) {}
+}
+
 function track(name) {
+  beacon(name, null);
   try {
     var key = "widget_lp_events";
     var ev = JSON.parse(localStorage.getItem(key) || "[]");

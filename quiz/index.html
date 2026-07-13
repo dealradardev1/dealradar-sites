@@ -236,7 +236,25 @@ if (variant !== "followup" && variant !== "control") {
 document.getElementById("variant-label").textContent = variant;
 
 const EVENTS_KEY = "dr_poc_events_v1";
+
+/* 匿名計測ビーコン(個人情報なし): Supabaseへ主要イベントのみ送信。失敗しても無視 */
+var __SITE_ID = "quiz";
+var __SB = "https://zromkektqscsghkpxrzw.supabase.co/rest/v1/site_events";
+var __SBK = "sb_publishable_6sUxlbrSMoZW75iU4HPY-A_hAfXVACT";
+function beacon(name, props) {
+  try {
+    var keep = {};
+    if (props && props.result_type) keep.result_type = props.result_type;
+    if (props && props.cta_id) keep.cta_id = props.cta_id;
+    var v = (typeof variant !== "undefined") ? variant : null;
+    fetch(__SB, { method: "POST", keepalive: true,
+      headers: { "Content-Type": "application/json", "apikey": __SBK, "Authorization": "Bearer " + __SBK, "Prefer": "return=minimal" },
+      body: JSON.stringify({ site: __SITE_ID, event: name, variant: v, props: keep }) }).catch(function(){});
+  } catch (e) {}
+}
+
 function track(event_name, props) {
+  beacon(event_name, props);
   try {
     const events = JSON.parse(localStorage.getItem(EVENTS_KEY) || "[]");
     events.push({ event_name, ts: new Date().toISOString(), page_variant: variant, ...(props || {}) });
